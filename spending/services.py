@@ -11,7 +11,7 @@ from django.utils import timezone
 from history.services import record
 from people.directory import Directory
 from people.models import Role
-from people.services import hold_company, lock_company
+from people.services import hold_company, lock_company, start_as_admin
 from rules.services import current_rules
 
 from .budgets import lock_room, room_for
@@ -32,6 +32,7 @@ from .routes import (
     over_budget_step,
     plan,
     purchase_facts,
+    purchase_of,
     route_of,
     second_step,
 )
@@ -133,7 +134,7 @@ def send(person, request, at=None):
     request.number = company.last_request_number
     request.status = Status.WAITING
     request.sent_at = now
-    _save_with_route(request, person, "sent", now)
+    _save_as_asked(request, person, "sent", now)
     return request
 
 
@@ -164,7 +165,37 @@ def change(person, request, contents, revision, at=None):
     check_contents(request, now)
     lock_company(request.company_id)
     request.revision += 1
-    _save_with_route(request, person, "changed", now)
+    _save_as_asked(request, person, "changed", now)
+    return request
+
+
+@transaction.atomic
+def move(actor, request, version, why, at=None):
+    """Put a waiting request under the current rules, on purpose.
+
+    Only the rules change. What was asked, and the facts the rules look
+    at, stay as they were. Everyone is asked again, because the earlier
+    answers belong to another route.
+    """
+    request = _lock(request)
+    now = at or timezone.now()
+    why = why.strip()
+    admin = start_as_admin(actor)
+    if request.company_id != admin.company_id:
+        raise RequestError("There is no such request.")
+    if not why:
+        raise RequestError("Give a reason, so people know why.")
+    if request.status != Status.WAITING:
+        raise RequestError("This request is no longer waiting.")
+    rule_set = current_rules(request.company_id)
+    if rule_set.version != version:
+        raise RequestError("Newer rules were published. Look again first.")
+    if request.rule_set_id == rule_set.pk:
+        return request  # Moved already, or changed by the requester.
+    request.revision += 1
+    _save_with_route(
+        request, admin, "moved", now, purchase_of(request), why=why
+    )
     return request
 
 
@@ -177,18 +208,14 @@ def check_contents(request, now):
         )
 
 
-def _save_with_route(request, person, action, now):
-    """Work out the route, then save everything with its history.
+def _save_as_asked(request, person, action, now):
+    """The company must be locked already.
 
-    The company must be locked already. Otherwise two halves of one
-    purchase, sent together, could miss each other.
+    Otherwise two halves of one purchase, sent together, could miss
+    each other.
     """
     request.requester = person
-    request.department_id = person.department_id
-    rule_set = current_rules(request.company_id)
-    if rule_set is None:
-        raise RequestError("Your company has no approval rules yet.")
-    directory = Directory(request.company_id, now)
+    request.department = person.department
     purchase = purchase_facts(
         person,
         request.supplier,
@@ -197,25 +224,41 @@ def _save_with_route(request, person, action, now):
         now,
         itself=request.pk,
     )
-    room = room_for(person.department, request.needed_on, now)
+    _save_with_route(request, person, action, now, purchase)
+
+
+def _save_with_route(request, actor, action, now, purchase, **more):
+    """Work out the route, then save everything with its history."""
+    rule_set = current_rules(request.company_id)
+    if rule_set is None:
+        raise RequestError("Your company has no approval rules yet.")
+    directory = Directory(request.company_id, now)
+    room = room_for(request.department, request.needed_on, now)
     route = plan(
-        rule_set, purchase, person, directory, room, request.amount_pesewas
+        rule_set,
+        purchase,
+        directory.people[request.requester_id],
+        directory,
+        room,
+        request.amount_pesewas,
     )
     check_route(route)
     request.rule_set = rule_set
     request.counted_pesewas = purchase.counted
+    request.new_supplier = purchase.new_supplier
     request.save()
     for step in route:
         save_step(request, step, now)
     record(
         request,
-        person,
+        actor,
         action,
         facts(request)
         | {
             "asked": route[0].person.pk,
             "route": [[step.role, step.reasons] for step in route],
-        },
+        }
+        | more,
         now,
     )
 
@@ -259,6 +302,7 @@ def facts(request):
         "needed_on": request.needed_on.isoformat(),
         "rules": request.rule_set.version,
         "counted_pesewas": request.counted_pesewas,
+        "new_supplier": request.new_supplier,
     }
 
 

@@ -314,7 +314,7 @@ def test_pages_allow_only_our_own_files(studio):
 
 @pytest.mark.parametrize(
     "who, address, queries",
-    [("ama", "/", 13), ("manager", "/to-decide", 11)],
+    [("ama", "/", 14), ("manager", "/to-decide", 12)],
 )
 def test_a_list_costs_the_same_however_long(
     studio, django_assert_num_queries, who, address, queries

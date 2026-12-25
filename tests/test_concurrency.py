@@ -15,9 +15,10 @@ from django.utils import timezone
 from history.models import Entry
 from people.models import Role
 from people.services import PeopleError, leave, name_deputy
+from rules.changing import change_rules
 from rules.models import RuleSet
 from rules.services import publish
-from rules.starting import STARTING_RULES
+from rules.starting import STARTING_RULES, starting_rules
 from spending import services
 from spending.audit import problems
 from spending.budgets import BudgetError, Quarter, room_for, set_budget
@@ -314,4 +315,59 @@ def test_two_first_budgets_at_once_leave_one(studio):
             for c in (100_00, 200_00, 300_00)
         ]
     )
+    assert problems(studio.company) == []
+
+
+def new_rules(studio, small):
+    return change_rules(
+        studio.admin, 1, starting_rules(small=small), None, "Test."
+    )
+
+
+def test_two_new_versions_at_once_leave_one(studio):
+    results = at_the_same_moment(
+        [
+            lambda: new_rules(studio, 600_00),
+            lambda: new_rules(studio, 700_00),
+            lambda: new_rules(studio, 800_00),
+        ]
+    )
+    assert sum(isinstance(r, PeopleError) for r in results) == 2
+    assert RuleSet.objects.count() == 2
+    assert problems(studio.company) == []
+
+
+def test_moving_while_the_manager_approves(studio):
+    """The answer counts for the old route, or is refused."""
+    request = sent(studio.ama)
+    new_rules(studio, 600_00)
+    at_the_same_moment(
+        [
+            lambda: services.move(studio.admin, request, 2, "Test."),
+            lambda: services.move(studio.admin, request, 2, "Test."),
+            lambda: services.decide(studio.manager, request, "approved"),
+        ]
+    )
+    request.refresh_from_db()
+    assert (request.status, request.revision) in [
+        ("approved", 1),
+        ("waiting", 2),
+    ]
+    assert about_requests() == 2
+    assert problems(studio.company) == []
+
+
+def test_changing_and_moving_at_once(studio):
+    request = sent(studio.ama)
+    new_rules(studio, 600_00)
+    new = {name: getattr(request, name) for name in services.CONTENTS}
+    new["amount_pesewas"] = 430_00
+    at_the_same_moment(
+        [
+            lambda: services.change(studio.ama, request, new, 1),
+            lambda: services.move(studio.admin, request, 2, "Test."),
+        ]
+    )
+    request.refresh_from_db()
+    assert (request.revision, request.rule_set.version) == (2, 2)
     assert problems(studio.company) == []

@@ -9,6 +9,8 @@ from django.db import DatabaseError, connections, transaction
 from history.access import ADD_ONLY, unprotected_tables
 from history.models import ChainHead, Entry
 from history.services import record
+from rules.changing import change_rules
+from rules.starting import starting_rules
 from spending import services
 from spending.models import SpendRequest
 from spending.workdays import after_working_days
@@ -214,3 +216,11 @@ def test_companies_have_separate_histories(busy):
     sent(rival.ama)
     assert ChainHead.objects.get(company=rival.company).position == 2
     assert "8 entries checked" in check()
+
+
+def test_rules_changed_behind_the_history_are_noticed(busy):
+    change_rules(busy.admin, 1, starting_rules(small=1_00), None, "Test.")
+    assert "7 entries checked" in check()
+    tamper("UPDATE rules_ruleset SET two_people_above = 1 WHERE version = 2")
+    with pytest.raises(CommandError, match="Version 2 of the rules does not"):
+        check()

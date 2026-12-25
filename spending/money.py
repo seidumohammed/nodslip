@@ -38,6 +38,11 @@ def plain(pesewas):
     return f"{pesewas // 100}.{pesewas % 100:02}"
 
 
+def readable(pesewas):
+    """For a form field with large limits: 25,000 or 1,250.50"""
+    return f"{pesewas // 100:,}.{pesewas % 100:02}".removesuffix(".00")
+
+
 def cedis(pesewas):
     """For reading: GH₵ 7,800.00"""
     if pesewas is None:

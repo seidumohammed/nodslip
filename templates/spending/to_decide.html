@@ -3,6 +3,7 @@
 {% block title %}To decide{% endblock %}
 {% block main %}
 <div class="heading"><h1>To decide</h1></div>
+{% include "spending/moved.html" with explain="Your earlier answer no longer counts." %}
 {% if requests %}
 <ul class="rows">
   {% for item in requests %}

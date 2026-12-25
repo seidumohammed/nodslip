@@ -1,6 +1,6 @@
 {% load nodslip %}
 {% if unreadable %}
-<p class="hint">Fill in the three limits, from small to large, to see the rules.</p>
+<p class="hint">{% if editing %}Some of this cannot be read yet. Press “Check the rules” to see where.{% else %}Fill in the three limits, from small to large, to see the rules.{% endif %}</p>
 {% else %}
 <table>
   <thead><tr><th scope="col">For</th><th scope="col">Ask</th></tr></thead>
@@ -9,7 +9,7 @@
 {% if two_people_above %}<p>Above {{ two_people_above|short }}, two different people must agree.</p>{% endif %}
 {% if problems %}
 <div class="notice error">
-  <h2>These rules cannot start yet</h2>
+  <h2>These rules cannot be used yet</h2>
   <ul class="plain">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
   <p><a href="{% url 'people' %}">Choose who holds each role</a></p>
 </div>
@@ -17,7 +17,7 @@
 <div class="notice warning">
   <h2>Some people could not ask for everything</h2>
   <ul class="plain">{% for gap in gaps %}<li>{{ gap }}</li>{% endfor %}{% if more_gaps %}<li>And {{ more_gaps }} more.</li>{% endif %}</ul>
-  <p>Nobody can agree to their own request. More colleagues, or another person in a role, would solve this. You can also start now and do it later.</p>
+  <p>Nobody can agree to their own request. More colleagues, or another person in a role, would solve this. You can also do that later.</p>
 </div>
 {% endif %}
 {% endif %}

@@ -8,6 +8,7 @@ from history.models import Entry
 from history.services import chain_problems
 from people.models import Deputy, Person
 from people.services import deputy_facts
+from rules.models import RuleSet
 
 from .budgets import budget_facts
 from .models import Budget, Decision, SpendRequest
@@ -31,8 +32,9 @@ def rebuild(entries):
     found = Rebuilt()
     for entry in entries:
         details = dict(entry.details)
-        if entry.action in ("sent", "changed"):
+        if entry.action in ("sent", "changed", "moved"):
             details.pop("asked")
+            details.pop("why", None)
             route = details.pop("route", FIRST_ROUTE)
             details.setdefault("rules", 1)
             details.setdefault("counted_pesewas", details["amount_pesewas"])
@@ -118,6 +120,9 @@ def request_problems(company):
     ):
         expected = rebuild(entries.pop(request.pk, []))
         saved = as_saved(request)
+        # Entries from before stage 7 do not mention the supplier.
+        if "new_supplier" not in expected.state:
+            del saved.state["new_supplier"]
         different = sorted(
             name
             for name in saved.state.keys() | expected.state.keys()
@@ -195,12 +200,42 @@ def budget_problems(company):
     ]
 
 
+def rules_problems(company):
+    """Each version should be what the history says was published.
+
+    Versions from before the history mentioned rules are left out.
+    """
+    expected = {
+        entry.details.get("version", 1): [
+            entry.details["rules"],
+            entry.details["two_people_above"],
+        ]
+        for entry in Entry.objects.filter(
+            company=company, action__in=["rules started", "rules published"]
+        )
+    }
+    if not expected:
+        return []
+    saved = {
+        rule_set.version: [rule_set.rules, rule_set.two_people_above]
+        for rule_set in RuleSet.objects.filter(
+            company=company, version__gte=min(expected)
+        )
+    }
+    return [
+        f"Version {key} of the rules does not match the history."
+        for key in sorted(saved.keys() | expected.keys())
+        if saved.get(key) != expected.get(key)
+    ]
+
+
 def problems(company):
     return (
         chain_problems(company)
         + request_problems(company)
         + people_problems(company)
         + budget_problems(company)
+        + rules_problems(company)
     )
 
 

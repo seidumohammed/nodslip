@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Move waiting requests{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'rules' %}">Back to the rules</a></p>
+<h1>Move waiting requests</h1>
+{% if found %}
+<form class="slip" method="post" action="{% url 'move-waiting' %}" novalidate>
+  {% csrf_token %}
+  {{ form.version }}
+  <p>These requests follow the rules they were sent under. That is normally right. Move one only if the older rules should no longer be used. Everyone is then asked again, and answers given so far stop counting.</p>
+  {% include "form_errors.html" %}
+  <p><a href="?all=1">Tick all</a></p>
+  <ul class="rows tried">
+    {% for item in found %}
+    <li>
+      <div class="field tick"><label for="r{{ forloop.counter }}"><strong>{{ item.request.reference }}</strong> from {{ item.request.requester.name }}, {{ item.request.amount_pesewas|cedis }}<br>Version {{ item.request.rule_set.version }}{% if item.request.answers %}, {{ item.request.answers }} answer{{ item.request.answers|pluralize }} so far{% endif %}</label>
+        <input type="checkbox" id="r{{ forloop.counter }}" name="request" value="{{ item.request.pk }}"{% if item.request.ticked %} checked{% endif %}></div>
+      <p>{% if item.before == item.after %}<strong>The same people</strong><br>{{ item.after|join:", " }}{% else %}Before: {{ item.before|join:", " }}<br>Version {{ latest.version }}: {{ item.after|join:", " }}{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if total > found|length %}<p class="below">These are the oldest {{ found|length }} of {{ total }}. The others appear when these have moved.</p>{% endif %}
+  {% include "field.html" with field=form.why %}
+  <div class="actions"><button class="button">Move to version {{ latest.version }}</button></div>
+</form>
+{% else %}
+<div class="empty"><p>Every waiting request already follows version {{ latest.version }}.</p></div>
+{% endif %}
+{% endblock %}

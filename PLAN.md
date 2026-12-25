@@ -1,6 +1,6 @@
 # Nodslip: company spend approvals
 
-Status: stages 1 to 6 of 9 are built. The live site is https://nodslip.onrender.com. [README.md](README.md) says how to run it.
+Status: stages 1 to 7 of 9 are built. The live site is https://nodslip.onrender.com. [README.md](README.md) says how to run it.
 
 Nodslip is where staff ask to spend company money. The company's rules decide who must agree, based on the amount, the department, the type of purchase and what is left in the budget. Every step is recorded and cannot be quietly changed later.
 
@@ -189,7 +189,7 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - At most 20 companies can join in an hour, against automatic sign-ups.
 - Until a company publishes its first rules, its administrator may give roles to themselves. A small company may have nobody else, and nothing can be approved yet. After that it takes a second administrator. Every appointment is in the history.
 - An administrator could still invite a made-up colleague and make them the second administrator. The app cannot know who is real, but the history shows each step.
-- A new company chooses three limits and three extra checks. The shape of the rules stays the same, so every amount always has someone to ask. The full rule editor comes in stage 7, and until then the limits cannot be changed.
+- A new company chooses three limits and three extra checks. The shape of the rules stays the same, so every amount always has someone to ask. The rule editor (stage 7) can change everything afterwards.
 - Before the rules start, the app shows who could not ask for what. In a company of two, the owner has nobody to ask. The company may start anyway, except when nobody at all could ask.
 - A role that falls empty later stops requests that need it. They are shown as stuck.
 - Nobody can approve their own request, whatever roles they hold. A company needs at least two people.
@@ -198,6 +198,14 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - There is no timer. A visit to the site after the 14 days does the deleting. Database backups keep a copy for as long as the host keeps them.
 - A company cannot download its data yet. CSV files come in stage 8.
 - An invitation link works once, for seven days. Whoever opens it first can join in that name, so the administrator sends it privately. Links stop working when any administrator leaves or loses the job.
+
+## Changing the rules (stage 7)
+
+- An administrator can publish rules that ask less of a role they hold themselves. The page warns them, everyone can see who published each version and why, and the history records it. Asking a second administrator to agree would be safer, but many small companies have only one.
+- The trial covers the last 365 days and at most 500 requests. It leaves out steps for a budget with too little left, because the money left at that time was different.
+- A company can have at most 30 rules.
+- Rules that are being edited are not saved. Closing the page loses them.
+- Telling people about a move happens on their own pages until stage 8 adds email.
 
 ## Design
 
@@ -279,6 +287,6 @@ Paying suppliers, company cards, travel and expense claims, several currencies, 
 
 ## Sample data
 
-A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. It is used only for development and tests. It has 17 requests today and grows to about 40 in stage 7, when past requests are needed to try new rules on.
+A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. It is used only for development and tests. It has 17 requests and two versions of the rules. That was enough to try new rules on, so it did not grow in stage 7.
 
 The data includes the difficult cases on purpose: an approver who is away, one who has left, a request sent under old rules, two requests that compete for one budget, a split purchase and an approval that expired. All names, prices and suppliers are invented.

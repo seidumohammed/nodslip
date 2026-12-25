@@ -395,3 +395,58 @@ def test_starting_the_rules_of_a_new_company(saved, chrome, live_server, size):
         expect(page.get_by_role("status")).to_contain_text("was sent")
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("scripts", [True, False])
+def test_changing_the_rules_and_moving(studio, visit, size, scripts):
+    """From the editor to a moved request, also without JavaScript."""
+    waiting = sent(studio.ama, amount_pesewas=900_00)
+    admin = visit("admin", size, java_script_enabled=scripts)
+    extra = "document.documentElement.scrollWidth - innerWidth"
+
+    def fits():
+        assert not scripts or admin.evaluate(extra) <= 0
+
+    admin.get_by_role("link", name="Rules", exact=True).click()
+    fits()
+    admin.get_by_role("link", name="Change the rules").click()
+    head = admin.get_by_role("group", name="Rule 2", exact=True)
+    head.get_by_label("Above").fill("1,000")
+    if scripts:
+        expect(admin.locator("#preview")).to_contain_text(
+            "Changed: Department head"
+        )
+    admin.get_by_role("button", name="Add a rule").click()
+    added = admin.get_by_role("group", name="Rule 8", exact=True)
+    added.get_by_label("Ask").select_option("IT lead")
+    added.get_by_label("Department").select_option("Events")
+    fits()
+    # Enter checks the rules. It must not remove one.
+    added.get_by_label("Above").fill("2,000")
+    added.get_by_label("Above").press("Enter")
+    expect(admin.get_by_role("heading", level=1)).to_have_text(
+        "Check the new rules"
+    )
+    expect(
+        admin.get_by_text("In Events, above GH₵ 2,000").first
+    ).to_be_visible()
+    expect(admin.get_by_text("Fewer people")).to_be_visible()
+    fits()
+    admin.get_by_role("button", name="Go back and edit").click()
+    expect(added.get_by_label("Above")).to_have_value("2,000")
+    admin.get_by_role("button", name="Check the rules").click()
+    admin.get_by_label("What changes, and why?").fill("Faster small ones.")
+    admin.get_by_role("button", name="Publish version 2").click()
+    expect(admin.get_by_role("status")).to_contain_text("in force")
+    admin.get_by_role("link", name="See whether to move it").click()
+    fits()
+    admin.get_by_role("checkbox").check()
+    admin.get_by_label("Why do these move?").fill("The hall is booked.")
+    admin.get_by_role("button", name="Move to version 2").click()
+    expect(admin.get_by_role("status")).to_contain_text(waiting.reference)
+    admin.goto("/rules/versions")
+    fits()
+    ama = visit("ama", size, java_script_enabled=scripts)
+    expect(ama.get_by_text("The hall is booked.")).to_be_visible()
+    assert problems(studio.company) == []

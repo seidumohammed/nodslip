@@ -3,10 +3,14 @@
 {% block title %}Rules{% endblock %}
 {% block width %}medium{% endblock %}
 {% block main %}
-<h1>Who needs to agree</h1>
+<div class="heading">
+  <h1>Who needs to agree</h1>
+  {% if user.is_admin and rule_set %}<a class="button" href="{% url 'change-rules' %}">Change the rules</a>{% endif %}
+</div>
+{% if to_move %}<p class="notice warning">{{ to_move }} waiting request{{ to_move|pluralize:" follows,s follow" }} an earlier version. <a href="{% url 'move-waiting' %}">See whether to move {{ to_move|pluralize:"it,them" }}</a></p>{% endif %}
 {% if rule_set %}
 <section class="slip">
-  <p class="slip-top"><span>Version {{ rule_set.version }}, since {{ rule_set.published_at|date:"j F Y" }}</span></p>
+  <p class="slip-top"><span>Version {{ rule_set.version }}, since {{ rule_set.published_at|date:"j F Y" }}</span> <a href="{% url 'versions' %}">Earlier versions</a></p>
   <p>{{ rule_set.note }}</p>
   <table>
     <thead><tr><th scope="col">For</th><th scope="col">Ask</th></tr></thead>
@@ -20,7 +24,7 @@
     <li>After {{ late_days }} working days without an answer, the approver's manager may answer too. Nothing is approved by waiting.</li>
     <li>When a request is more than the budget has left, the finance director must also agree, with a reason.</li>
     <li>An approval lasts 60 days.</li>
-    <li>A request keeps the rules it was sent under, even if they change later.</li>
+    <li>A request keeps the rules it was sent under, even if they change later. An administrator can move it to newer rules, with a reason. Then everyone is asked again.</li>
   </ul>
   <h2>Who holds each role</h2>
   <dl>

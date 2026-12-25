@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Check the new rules{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'rules' %}">Back to the rules</a></p>
+<h1>Check the new rules</h1>
+<form class="slip" method="post" action="{% url 'change-rules' %}" novalidate>
+  {% csrf_token %}
+  {{ form.based_on.as_hidden }}{{ form.rows.as_hidden }}{{ form.two_people_above.as_hidden }}
+  {% for rule in form.rules %}{% for field in rule %}{{ field.as_hidden }}{% endfor %}{% endfor %}
+  <p>These are not in force yet.</p>
+  {% include "form_errors.html" with form=note %}
+  {% include "rules/what_changes.html" %}
+  {% if own %}<p class="notice warning">You answer as {{ own|join:" and " }} yourself, and these changes are about that. Everyone can see who published each version.</p>{% endif %}
+  {% if not same and not problems %}
+  <h2>Tried on earlier requests</h2>
+  {% if trial.tried %}
+  <p>{% if trial.different %}{{ trial.different|length }} of {{ trial.tried }}{% else %}None of {{ trial.tried }}{% endif %} request{{ trial.tried|pluralize }} from the last {{ try_days }} days would have asked other people. Together they need {{ trial.answers_before }} answer{{ trial.answers_before|pluralize }} under the rules now, and {{ trial.answers_after }} under the new ones.</p>
+  {% if different %}
+  <ul class="rows tried">
+    {% for item in different %}
+    <li>
+      <p><strong>{{ item.request.reference }}</strong>, {{ item.request.get_category_display|lower }}, {{ item.request.department }}<br>{{ item.request.amount_pesewas|cedis }}{% if item.request.counted_pesewas != item.request.amount_pesewas %}, counted as {{ item.request.counted_pesewas|cedis }}{% endif %}</p>
+      <p><strong>{{ item.effect }}</strong><br>Before: {{ item.before|join:", "|default:"nobody" }}<br>Now: {{ item.after|join:", "|default:"nobody" }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if more_different %}<p>And {{ more_different }} more.</p>{% endif %}
+  {% endif %}
+  <p class="hint below">This uses the people who hold the roles today, and at most the last {{ try_most }} requests. Steps for a budget with too little left are not counted.</p>
+  {% else %}
+  <p>There are no requests from the last {{ try_days }} days to try.</p>
+  {% endif %}
+  <h2>Requests that are waiting</h2>
+  <p>{% if waiting %}{{ waiting }} request{{ waiting|pluralize:" is,s are" }} waiting now. {{ waiting|pluralize:"It keeps,They keep" }} the rules {{ waiting|pluralize:"it was,they were" }} sent under. After publishing, you can choose to move {{ waiting|pluralize:"it,them" }}.{% else %}Nothing is waiting now.{% endif %}</p>
+  <h2>Publish</h2>
+  {% for field in note %}{% include "field.html" %}{% endfor %}
+  {% endif %}
+  <div class="actions">
+    {% if not same and not problems %}<button class="button" name="publish" value="1">Publish version {{ latest.version|add:1 }}</button>{% endif %}
+    <button class="button quiet" name="edit" value="1">Go back and edit</button>
+  </div>
+</form>
+{% endblock %}

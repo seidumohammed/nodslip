@@ -179,6 +179,24 @@ input.hidden { width: 1px; min-height: 0; padding: 0; border: 0; }
 .notice h2 { margin-top: 0; }
 .notice .plain, .notice p { font-weight: 400; }
 
+h3 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+.rule { border: 1px solid var(--line); border-radius: 6px; margin: 1.25rem 0 0; padding: 1rem 1.25rem; min-width: 0; }
+.rule legend { font-weight: 700; padding: 0 .4rem; margin-left: -.4rem; }
+.rule .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.rule .link { margin-top: .6rem; }
+.rule .tick { align-self: end; }
+.differences { list-style: none; margin: 0; padding: 0; }
+.differences li { border-left: 4px solid var(--edge); padding: .1rem 0 .1rem .9rem; margin-bottom: .75rem; }
+.differences .added { border-color: var(--green); }
+.differences .removed { border-color: var(--red); }
+.differences .changed { border-color: var(--amber); }
+.differences strong, .differences span { display: block; }
+.rows.tried { margin-top: 1rem; }
+.rows.tried li { grid-template-columns: 1fr 1.2fr; align-items: start; padding-inline: 0; }
+.rows.tried + .field, .rows.tried + .below { margin-top: 1.25rem; }
+.compare { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.slip .compare .field.field { margin-top: 0; flex: 1 1 8.5rem; }
+
 .unit { font-size: 1rem; color: var(--quiet); }
 .after { color: var(--quiet); }
 .decide .alert, .decide .after { margin-top: .5rem; }
@@ -213,6 +231,10 @@ td.amount, th.amount { padding-right: 0; }
   main.narrow { padding-top: 2.5rem; }
   .slip { padding: 1.25rem 1.25rem 2rem; }
   .fields { grid-template-columns: 1fr; }
+  .rule .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rule .fields .field { grid-column: auto; }
+  .rule .fields .field-role, .rule .fields .field-category, .rule .fields .field-department, .rule .fields .tick { grid-column: 1 / -1; }
+  .rows.tried li { grid-template-columns: 1fr; }
   .fields .field { grid-column: 1; }
   dl div { grid-template-columns: 8.5rem 1fr; }
   .rows li { grid-template-columns: 1fr auto; gap: .4rem 1rem; }

@@ -50,12 +50,14 @@ class Rule:
             and (not self.new_supplier or purchase.new_supplier)
         )
 
-    def reason(self):
+    def reason(self, departments=None):
+        """In words. `departments` gives names, to list all rules."""
         parts = []
         if self.category:
             parts.append(Category(self.category).label.lower())
         if self.department is not None:
-            parts.append("this department")
+            name = (departments or {}).get(self.department)
+            parts.append(f"in {name}" if name else "this department")
         if self.new_supplier:
             parts.append("a supplier not used before")
         if self.above is not None:
@@ -64,11 +66,12 @@ class Rule:
             parts.append(f"up to {short(self.up_to)}")
         return ", ".join(parts) or "every request"
 
-    def condition(self):
+    def condition(self, departments=None):
         """The whole rule. A reason leaves out a limit not reached."""
+        reason = self.reason(departments)
         if None in (self.above, self.up_to):
-            return self.reason()
-        return f"{self.reason()}, up to {short(self.up_to)}"
+            return reason
+        return f"{reason}, up to {short(self.up_to)}"
 
     def as_dict(self):
         """Only the conditions that are set, to be saved as JSON."""

@@ -6,6 +6,7 @@ from django.views.generic import RedirectView
 from people import account_views as account
 from people import staff_views as staff
 from people import views as people
+from rules import change_views as rules
 from rules import views as first_rules
 from spending import budget_views, views
 
@@ -18,6 +19,10 @@ urlpatterns = [
     path("rules", views.rules, name="rules"),
     path("rules/start", first_rules.start, name="start-rules"),
     path("rules/preview", first_rules.preview, name="rules-preview"),
+    path("rules/change", rules.change, name="change-rules"),
+    path("rules/change/preview", rules.preview, name="change-preview"),
+    path("rules/versions", rules.versions, name="versions"),
+    path("rules/waiting", rules.waiting, name="move-waiting"),
     path("budgets", budget_views.budgets, name="budgets"),
     path(
         "budgets/new/<str:quarter>",

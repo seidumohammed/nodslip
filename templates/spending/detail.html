@@ -15,7 +15,8 @@
     {% if asked.approved_at %}<div><dt>{% if asked.expired %}Ran out{% else %}Valid until{% endif %}</dt><dd>{{ asked.runs_out_at|date:"j F Y" }}</dd></div>{% endif %}
     <div><dt>Rules</dt><dd>Version {{ asked.rule_set.version }}</dd></div>
   </dl>
-  {% if asked.revision > 1 %}<p class="hint">Changed after it was sent. Answers given before the change do not count.</p>{% endif %}
+  {% if moved %}<p class="hint">{{ moved.actor.name }} moved this to version {{ moved.details.rules }} of the rules on {{ moved.created_at|date:"j F" }}. Answers given before that do not count. Reason: {{ moved.details.why }}</p>
+  {% elif asked.revision > 1 %}<p class="hint">Changed after it was sent. Answers given before the change do not count.</p>{% endif %}
   <h2>Why it is needed</h2>
   <div class="reason">{{ asked.reason|linebreaks }}</div>
   <h2>Who needs to agree</h2>
@@ -99,6 +100,7 @@
       {% if entry.action == "sent" %}sent this to {{ entry.asked.name }}, asking for {{ entry.details.amount_pesewas|cedis }}.
       {% elif entry.action == "changed" %}changed this and asked {{ entry.asked.name }} again.
       {% for label, old, new in entry.changes %}<br>{{ label }}: {{ old }} became {{ new }}{% endfor %}
+      {% elif entry.action == "moved" %}moved this to version {{ entry.details.rules }} of the rules and asked {{ entry.asked.name }} first. Reason: {{ entry.details.why }}
       {% elif entry.action == "asked" %}asked a question.
       {% elif entry.action == "replied" %}replied.
       {% else %}{{ entry.action }} this{% if entry.for_person %} for {{ entry.for_person.name }}{% endif %}.{% if entry.details.over_by %} It goes {{ entry.details.over_by|cedis }} over budget.{% endif %}{% if entry.details.added.0 == "over_budget" %} The budget has too little left, so the finance director must agree too.{% elif entry.details.added %} A second person must now agree.{% endif %}{% endif %}</p>

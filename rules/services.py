@@ -33,6 +33,8 @@ def rule_problems(company, rules):
 
     A rule can only change its mind at a limit. Trying one amount on
     each side of every limit therefore covers every possible amount.
+    In the same way, types and departments that no rule names are all
+    alike, so one of each is enough.
     """
     directory = Directory(company.pk)
     problems = []
@@ -63,6 +65,8 @@ def rule_problems(company, rules):
         directory.active(head) for head in directory.heads.values()
     ):
         problems.append("A department has no head.")
+    categories = one_of_each(Category.values, {r.category for r in rules})
+    departments = one_of_each(directory.heads, {r.department for r in rules})
     limits = {0}
     for rule in rules:
         limits |= {rule.above, rule.up_to} - {None}
@@ -73,7 +77,7 @@ def rule_problems(company, rules):
                 rules, Purchase(amount, category, department, new)
             )
             for category, department, new in product(
-                Category.values, directory.heads or [0], [False, True]
+                categories, departments or [0], [False, True]
             )
         ):
             problems.append(
@@ -81,6 +85,12 @@ def rule_problems(company, rules):
             )
             break
     return problems
+
+
+def one_of_each(values, named):
+    """Every value that a rule names, and one that none does."""
+    others = [value for value in values if value not in named]
+    return [value for value in values if value in named] + others[:1]
 
 
 @transaction.atomic

@@ -9,6 +9,7 @@ from people.models import Role
 from people.services import PeopleError, setting_up
 from people.views import admins_only
 
+from .changing import department_names
 from .forms import StartForm
 from .services import RulesError, rule_problems
 from .setup import AlreadyStartedError, gaps, start_rules
@@ -17,14 +18,15 @@ GAPS_SHOWN = 10
 
 
 def preview_of(person, form):
-    """What the typed choices would mean, or nothing if unreadable."""
+    """What the typed choices mean, for first and for later rules."""
     if not form.is_valid():
         return {"unreadable": True}
     rules, two_people_above = form.chosen()
+    names = department_names(person.company_id)
     problems = rule_problems(person.company, rules)
     found = gaps(person.company_id, rules, two_people_above)
     return {
-        "rules": [(Role(r.role).label, r.condition()) for r in rules],
+        "rules": [(Role(r.role).label, r.condition(names)) for r in rules],
         "two_people_above": two_people_above,
         "problems": problems,
         # An empty role stops everybody, so it is shown on its own.

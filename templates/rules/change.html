@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Change the rules{% endblock %}
+{% block scripts %}<script src="{% static 'htmx.min.js' %}" defer></script>{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'rules' %}">Back to the rules</a></p>
+<h1>Change the rules</h1>
+<form class="slip" method="post" action="{% url 'change-rules' %}" novalidate>
+  {% csrf_token %}
+  <button class="hidden" name="check" value="1" tabindex="-1" aria-hidden="true">Check the rules</button>
+  <p>Every rule that matches a request is used, and nobody is asked twice. Leave a field open if it should not matter. Nothing changes until you publish on the next page.</p>
+  {% if form.errors %}<p class="notice error below" role="alert">Some of this is not right yet. Look for the red text below.</p>{% endif %}
+  {{ form.based_on }}{{ form.rows }}
+  {% for rule in form.rules %}
+  <fieldset class="rule" id="rule-{{ forloop.counter0 }}">
+    <legend>Rule {{ forloop.counter }}</legend>
+    {% if rule.non_field_errors %}<p class="problem">{{ rule.non_field_errors.0 }}</p>{% endif %}
+    <div class="fields">
+      {% include "field.html" with field=rule.role %}
+      {% include "field.html" with field=rule.above %}
+      {% include "field.html" with field=rule.up_to %}
+      {% include "field.html" with field=rule.category %}
+      {% include "field.html" with field=rule.department %}
+      {% include "field.html" with field=rule.new_supplier %}
+    </div>
+    <button class="link danger" name="remove" value="{{ forloop.counter0 }}">Remove<span class="hidden"> rule {{ forloop.counter }}</span></button>
+  </fieldset>
+  {% endfor %}
+  {% if not full %}<div class="actions"><button class="button quiet" name="add" value="1" formaction="{% url 'change-rules' %}#rule-{{ form.rules|length }}">Add a rule</button></div>{% endif %}
+  <h2>Two people</h2>
+  {% include "field.html" with field=form.two_people_above %}
+  <h2>What this means</h2>
+  <div id="preview" aria-live="polite" hx-post="{% url 'change-preview' %}" hx-sync="this:replace"
+    hx-trigger="input delay:400ms from:closest form">
+    {% include "rules/what_changes.html" %}
+  </div>
+  <div class="actions"><button class="button" name="check" value="1">Check the rules</button></div>
+</form>
+{% endblock %}

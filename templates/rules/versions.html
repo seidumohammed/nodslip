@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Versions of the rules{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'rules' %}">Back to the rules</a></p>
+<h1>Versions of the rules</h1>
+<section class="slip">
+  {% if versions|length > 1 %}
+  <form method="get" class="compare">
+    <div class="field"><label for="old">Compare</label><select id="old" name="old">{% for item in versions %}<option value="{{ item.version }}"{% if item == old %} selected{% endif %}>Version {{ item.version }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="new">with</label><select id="new" name="new">{% for item in versions %}<option value="{{ item.version }}"{% if item == new %} selected{% endif %}>Version {{ item.version }}</option>{% endfor %}</select></div>
+    <button class="button quiet">Show</button>
+  </form>
+  <h2>From version {{ old.version }} to version {{ new.version }}</h2>
+  {% include "rules/differences.html" %}
+  <h2>All versions</h2>
+  {% endif %}
+  <ul class="rows plain-rows">
+    {% for item in versions %}
+    <li><p><strong>Version {{ item.version }}</strong><br>{{ item.note }}<br><span class="hint">{{ item.published_at|date:"j F Y" }}{% if item.published_by %}, {{ item.published_by.name }}{% endif %}</span></p>
+      {% if item.version > 1 %}<a href="?new={{ item.version }}">What changed<span class="hidden"> in version {{ item.version }}</span></a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

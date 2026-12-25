@@ -1,0 +1,6 @@
+{% if moved %}
+<section class="notice warning">
+  <h2>Moved to newer rules</h2>
+  <ul class="plain">{% for entry in moved %}<li><a href="{% url 'request' entry.request.pk %}">{{ entry.request.reference }}: {{ entry.request.title }}</a>. {{ explain }} Reason: {{ entry.details.why }}</li>{% endfor %}</ul>
+</section>
+{% endif %}

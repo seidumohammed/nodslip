@@ -1,6 +1,6 @@
 """Getting a new company ready, up to its first approval rules."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.db import transaction
 from django.utils import timezone
@@ -10,6 +10,7 @@ from people.directory import Directory
 from people.models import COMPANY_ROLES, Company, Department, Person, Role
 from people.services import PeopleError, setting_up, start_as_admin
 from spending.budgets import Quarter
+from spending.categories import Category
 from spending.models import Budget
 from spending.money import short
 from spending.routes import plan
@@ -19,13 +20,6 @@ from .models import RuleSet
 from .services import RulesError, publish, rule_problems
 
 NOTE = "The first rules, chosen when the company was set up."
-
-# Purchases to try for each person, and how to describe them.
-KINDS = [
-    ("equipment", False, ""),
-    ("equipment", True, " from a new supplier"),
-    ("software", False, " for software"),
-]
 
 
 class AlreadyStartedError(PeopleError):
@@ -49,6 +43,34 @@ class Gap:
         return f"{self.person.name} cannot ask for {what}{self.kind}: {why}."
 
 
+def kinds_of(rules):
+    """Purchases to try for each person, and how to describe them.
+
+    An empty type stands for every type that no rule names.
+    """
+    kinds = [("", False, "")]
+    if any(rule.new_supplier for rule in rules):
+        kinds.append(("", True, " from a new supplier"))
+    named = {rule.category for rule in rules}
+    kinds += [
+        (kind.value, False, f" for {kind.label.lower()}")
+        for kind in Category
+        if kind.value in named
+    ]
+    return kinds
+
+
+def alike(person, answers):
+    """A key shared by people whose requests go to the same people.
+
+    Someone who may have to answer is different from their colleagues,
+    because nobody answers their own request.
+    """
+    if person.pk in answers:
+        return person.pk
+    return person.manager_id, person.department_id
+
+
 def gaps(company_id, rules, two_people_above):
     """Who would be stuck under these rules, before they start.
 
@@ -64,13 +86,21 @@ def gaps(company_id, rules, two_people_above):
     for rule in rules:
         limits |= {rule.above or 0, rule.up_to or 0}
     found = []
+    kinds = kinds_of(rules)
+    answers = {p.manager_id for p in directory.people.values()}
+    answers |= {*directory.heads.values(), *directory.holders.values()}
+    tried = {}  # Most people in a large company are alike.
     staff = [p for p in directory.people.values() if p.is_active]
     for person in sorted(staff, key=lambda p: p.name):
         plain = None
-        for category, new_supplier, kind in KINDS:
-            gap = first_gap(
-                trial, person, directory, limits, category, new_supplier, kind
-            )
+        key = alike(person, answers)
+        if key not in tried:
+            tried[key] = [
+                first_gap(trial, person, directory, limits, *kind)
+                for kind in kinds
+            ]
+        for (_, _, kind), gap in zip(kinds, tried[key], strict=True):
+            gap = gap and replace(gap, person=person)
             # A special case adds nothing if the plain one is as bad.
             if gap and (plain is None or gap.above < plain.above):
                 found.append(gap)

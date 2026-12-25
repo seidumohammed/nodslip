@@ -1,0 +1,10 @@
+{% if differences %}
+<ul class="differences">
+  {% for item in differences %}
+  <li class="{{ item.kind }}"><strong>{% if item.kind == "added" %}New{% elif item.kind == "removed" %}Gone{% else %}Changed{% endif %}: {{ item.role }}</strong>
+    {% if item.kind == "changed" %}<span>Before: {{ item.before }}</span><span>Now: {{ item.after }}</span>{% else %}<span>{{ item.before|default:item.after|capfirst }}</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nothing is different.</p>
+{% endif %}

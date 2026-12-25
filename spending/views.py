@@ -10,8 +10,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_POST
 
+from history.models import Entry
 from people.directory import Directory
 from people.models import COMPANY_ROLES, Department, Person, Role
+from rules.changing import waiting_on_older
 from rules.services import current_rules
 from rules.setup import progress
 
@@ -97,6 +99,11 @@ def my_requests(request):
             "requests": shown.select_related("supplier")[:PER_PAGE],
             "tabs": tabs,
             "to_answer": my_questions(request),
+            "moved": [
+                entry
+                for entry in moved(request.user.company_id)
+                if entry.request.requester_id == request.user.pk
+            ],
             "wanted": wanted if wanted in kinds else "",
             "setting_up": setting_up,
         },
@@ -109,8 +116,40 @@ def to_decide(request):
     return render(
         request,
         "spending/to_decide.html",
-        {"requests": board.mine, "asked": board.asked},
+        {
+            "requests": board.mine,
+            "asked": board.asked,
+            "moved": [
+                entry
+                for entry in moved(request.user.company_id)
+                if any(
+                    decision.decided_by_id == request.user.pk
+                    for decision in entry.request.decisions.all()
+                )
+            ],
+        },
     )
+
+
+def moved(company_id):
+    """Moves to newer rules that people should still hear about.
+
+    Shown while the request waits and nothing changed after the move.
+    """
+    entries = (
+        Entry.objects.filter(
+            company_id=company_id,
+            action="moved",
+            request__status=Status.WAITING,
+        )
+        .select_related("actor", "request")
+        .prefetch_related("request__decisions")
+    )
+    return [
+        entry
+        for entry in entries
+        if entry.details["revision"] == entry.request.revision
+    ]
 
 
 @require_GET
@@ -121,6 +160,7 @@ def rules(request):
     departments = Department.objects.filter(
         company_id=request.user.company_id
     ).select_related("head")
+    names = {department.pk: department.name for department in departments}
     holders = [
         (role.label, directory.active(directory.holders.get(role)))
         for role in COMPANY_ROLES
@@ -131,11 +171,14 @@ def rules(request):
         {
             "rule_set": rule_set,
             "rules": [
-                (Role(rule.role).label, rule.condition())
+                (Role(rule.role).label, rule.condition(names))
                 for rule in (rule_set.parsed() if rule_set else [])
             ],
             "holders": holders,
             "departments": departments,
+            "to_move": waiting_on_older(request.user.company_id).count()
+            if request.user.is_admin
+            else 0,
             "split_days": SPLIT_DAYS,
             "late_days": LATE_DAYS,
         },
@@ -346,6 +389,7 @@ def show_request(request, found, typed="", error="", status=200):
     question = open_question(found) if waiting else None
     answering = services.steps_answered(found.route, actor) if actor else []
     room = room_for(found.department, found.needed_on) if actor else None
+    history = told(found)
     return render(
         request,
         "spending/detail.html",
@@ -367,7 +411,16 @@ def show_request(request, found, typed="", error="", status=200):
             }.values(),
             "questions": found.questions.all(),
             "open_question": question,
-            "history": told(found),
+            "history": history,
+            "moved": next(
+                (
+                    entry
+                    for entry in history
+                    if entry.action == "moved"
+                    and entry.details["revision"] == found.revision
+                ),
+                None,
+            ),
             "mine": found.requester_id == request.user.pk,
             "earlier": found.counted_pesewas - found.amount_pesewas,
             "split_days": SPLIT_DAYS,

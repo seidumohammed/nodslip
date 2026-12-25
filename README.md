@@ -4,7 +4,7 @@ Staff ask to spend company money, the right people decide, and everything is rec
 
 **Live site:** https://nodslip.onrender.com. Anyone can create a company there. The free server may need a minute to wake up.
 
-Stages 1 to 6 of 9 are finished. Companies sign up, invite their staff, set budgets and start their own approval rules. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+Stages 1 to 7 of 9 are finished. Companies sign up, invite their staff, set budgets, and start and change their own approval rules. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 
@@ -26,12 +26,15 @@ Stages 1 to 6 of 9 are finished. Companies sign up, invite their staff, set budg
 - Approvals that run out after 60 days and give their money back
 - Pages for an administrator: who holds each role, who has left, and which requests are stuck
 - A new company sees the steps that are left, sets all its budgets on one page, and starts its own approval rules after a preview
+- A rule editor. Before new rules are published, a page shows what changes, who could get stuck, and which requests of the last year would have asked other people
+- Every version of the rules, with who published it and why, and a comparison of any two
+- Moving waiting requests to newer rules, on purpose and with a reason. Everyone is asked again and told why
 - Company sign-up, invitations by link, password links from an administrator, and closing a company, which deletes its data
 - A page that says plainly what is kept and who sees it
 - A history that the website's own database user cannot change
 - A command that finds damage to the history
 
-There is no page for editing rules yet. That is stage 7. Recording what was really bought comes in stage 8. Until then, "promised" means approved.
+Recording what was really bought comes in stage 8. Until then, "promised" means approved.
 
 ## Design decisions
 
@@ -56,6 +59,12 @@ There is no page for editing rules yet. That is stage 7. Recording what was real
 | The live website never receives the owner's database address | The start script uses it to update the tables, then starts the website without it |
 | A live site refuses to start if the website could change the history | A wrong setting is found before the first visitor, not after |
 | A request keeps its rule version and its route | Publishing new rules does not change what is already waiting |
+| Moving a request changes its rules and nothing else | The amount, the 30-day total and "new supplier" stay as they were, so nothing gets easier because time has passed |
+| Each request keeps the facts its rules looked at | New rules can be tried on old requests exactly. A test tries each sample request again and gets its own route back |
+| The trial uses the people of today for both versions | Only the rules make a difference, not who has joined or left |
+| Publishing names the version it started from | Two administrators cannot undo each other's work without noticing |
+| Rules being edited travel in the form and are not saved | There is no half-finished version to look after, and every button works without JavaScript |
+| Administrators see amounts and types in the trial, not titles or reasons | They look after the rules and are not part of the request |
 | Rules are data, checked before they are published | A set of rules that leaves some amount without an approver is refused |
 | Before a company starts its rules, the app tries them on every person | Nobody can agree to their own request, so in a small company someone may have nobody to ask. It is better to see that first |
 | Starting the rules and giving out roles take the same lock | An administrator may hold roles only until the rules start, and two clicks at the same moment cannot get round that |

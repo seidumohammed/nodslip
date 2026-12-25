@@ -222,6 +222,19 @@ def purchase_facts(
     )
 
 
+def purchase_of(request):
+    """What the rules looked at when this was sent or last changed.
+
+    An unknown supplier counts as new, which asks more people.
+    """
+    return Purchase(
+        counted=request.counted_pesewas,
+        category=request.category,
+        department=request.department_id,
+        new_supplier=request.new_supplier is not False,
+    )
+
+
 def route_of(request, directory):
     """The saved route of a request, with who may answer now.
 

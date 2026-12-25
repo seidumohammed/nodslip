@@ -98,6 +98,9 @@ class SpendRequest(models.Model):
         "rules.RuleSet", null=True, blank=True, on_delete=models.PROTECT
     )
     counted_pesewas = models.BigIntegerField(null=True, blank=True)
+    # Whether nothing from the supplier had been approved before. Kept,
+    # so that other rules can be tried on the same facts later.
+    new_supplier = models.BooleanField(null=True, blank=True)
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.DRAFT
     )
