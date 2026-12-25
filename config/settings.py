@@ -22,15 +22,6 @@ if host := env("RENDER_EXTERNAL_HOSTNAME", default=""):
     ALLOWED_HOSTS.append(host)
     CSRF_TRUSTED_ORIGINS.append(f"https://{host}")
 
-# The public demo: a private copy for each visitor and no passwords.
-DEMO = env.bool("DEMO", default=False)
-DEMO_COPIES = env.int("DEMO_COPIES", default=30)
-# How many of those are made in advance, for the next visitors.
-DEMO_READY = env.int("DEMO_READY", default=2)
-# The header in which the host puts a visitor's address. Leave it empty
-# unless the host always sets it, because visitors can invent headers.
-VISITOR_ADDRESS_HEADER = env("VISITOR_ADDRESS_HEADER", default="")
-
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -42,7 +33,7 @@ INSTALLED_APPS = [
     "history",
     "rules",
     "spending",
-    "demo",
+    "demo",  # Only old migrations. See demo/apps.py.
 ]
 
 MIDDLEWARE = [
@@ -58,7 +49,6 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "demo.middleware.DemoMiddleware",
     "people.middleware.ClosingMiddleware",
 ]
 
@@ -88,7 +78,6 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "spending.context.waiting_for_me",
-                "demo.context.demo_bar",
             ]
         },
     }
@@ -118,7 +107,7 @@ DATABASES["owner"]["TEST"] = {
 AUTH_USER_MODEL = "people.Person"
 AUTHENTICATION_BACKENDS = ["people.backend.PersonBackend"]
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # A link works for one day.
-LOGIN_URL = "demo" if DEMO else "sign-in"
+LOGIN_URL = "sign-in"
 LOGIN_REDIRECT_URL = "requests"
 LOGOUT_REDIRECT_URL = LOGIN_URL
 

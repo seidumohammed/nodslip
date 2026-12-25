@@ -70,12 +70,12 @@ jobs:
           -e OWNER_DATABASE_URL=postgresql://boss:only-for-checks@127.0.0.1:5432/live
           -e WEBSITE_DATABASE_PASSWORD=Only/for+checks=1
           -e SECRET_KEY=only-for-automated-checks
-          -e DEMO=true -e ALLOWED_HOSTS=localhost
+          -e ALLOWED_HOSTS=localhost
           -e SECURE_SSL_REDIRECT=false nodslip
-      - name: Wait for the demo page
+      - name: Wait for the first page
         run: |
           for _ in $(seq 60); do
-            curl -fs http://localhost:10000/demo | grep -q "Try the demo" && exit 0
+            curl -fs http://localhost:10000/ | grep -q "Create a company" && exit 0
             sleep 1
           done
           docker logs site

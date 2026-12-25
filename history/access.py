@@ -14,15 +14,11 @@ ADD_ONLY = [
     "spending_decision",
     "spending_question",
     "spending_answer",
-    "demo_demo",
 ]
 
-# The website may ask for these things, without any choice in them:
-# delete the demos that have ended, give out one that is waiting, and
-# delete the companies whose notice has ended.
+# The website may ask for this, without any choice in it: delete the
+# companies whose notice has ended.
 WEBSITE_FUNCTIONS = [
-    "remove_ended_demos()",
-    "take_ready_demo()",
     "remove_closed_companies()",
 ]
 

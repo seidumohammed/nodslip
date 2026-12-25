@@ -16,8 +16,7 @@ from people.models import Company, Department, Person
 from spending.audit import problems
 from spending.models import SpendRequest
 
-from .conftest import BOTH, signed_in
-from .test_demo import person_of, text_of
+from .conftest import BOTH, person_of, signed_in, text_of
 
 pytestmark = pytest.mark.django_db(databases=BOTH)
 GOOD = "seven green kettles"
@@ -171,13 +170,6 @@ def test_only_so_many_companies_in_an_hour(client):
         answer = client.post("/sign-up", typed(email="b@lantern.test"))
     assert "Try again later" in text_of(answer)
     assert Company.objects.count() == 1
-
-
-def test_there_is_no_sign_up_while_the_site_is_a_demo(client, settings):
-    settings.DEMO = True
-    assert client.get("/sign-up").status_code == 404
-    assert client.post("/sign-up", typed()).status_code == 404
-    assert not Company.objects.exists()
 
 
 def test_a_second_press_with_an_old_token(settings):

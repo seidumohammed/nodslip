@@ -2,23 +2,18 @@
 {% block title %}Company spending, agreed first{% endblock %}
 {% block main %}
 <p class="brand big">Nodslip</p>
-{% if ended %}<p class="notice" role="status">Your copy has closed, and everything in it is deleted. You can start a new one.</p>{% endif %}
 <div class="welcome">
   <section>
     <h1>Company spending, agreed before it happens</h1>
     <p>Staff ask to spend. The company's rules decide who must agree, and in what order. Every answer goes into a record that nobody can quietly change.</p>
-    <form method="post" action="{% url 'demo-begin' %}">
-      {% csrf_token %}
-      <button class="button">Try the demo</button>
-      <p class="hint">No account needed. It usually opens at once. At busy times it can take ten seconds.</p>
-    </form>
-    <h2>What you get</h2>
+    <p class="choices"><a class="button" href="{% url 'sign-up' %}">Create a company</a> <a href="{% url 'sign-in' %}">Sign in</a></p>
+    <h2>How it works</h2>
     <ul class="plain">
-      <li>Your own copy of Larkfield Studio, a made-up events company. Other visitors cannot see what you do.</li>
-      <li>A bar at the top to switch between people: ask as one, approve as another.</li>
-      <li>Two hours. Then the copy closes and is deleted.</li>
+      <li>Create your company, invite colleagues with a link, and choose who holds each role.</li>
+      <li>Set the limits. A small request needs one person, and a large one needs more.</li>
+      <li>Give each department a budget. When too little is left, the finance director must agree too.</li>
     </ul>
-    <p class="hint">Please do not type real names or other personal details.</p>
+    <p class="hint">Amounts are in Ghana cedis. Nodslip is new and does not send email yet, so you pass on the invitation links yourself.</p>
   </section>
   <section class="slip" aria-label="Example of a request">
     <p class="slip-top"><span>Example</span> {% include "spending/status.html" with status="waiting" label="Waiting" %}</p>

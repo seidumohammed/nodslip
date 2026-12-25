@@ -2,9 +2,9 @@
 
 Staff ask to spend company money, the right people decide, and everything is recorded in a history that cannot be quietly changed.
 
-**Live demo:** https://nodslip.onrender.com (no account needed; the free server may need a minute to wake up)
+**Live site:** https://nodslip.onrender.com. Anyone can create a company there. The free server may need a minute to wake up.
 
-Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any company can join, and its first four steps, company sign-up, inviting staff, managing accounts, and setting budgets and first rules, work on a local copy. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+Stages 1 to 6 of 9 are finished. Companies sign up, invite their staff, set budgets and start their own approval rules. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 
@@ -26,7 +26,8 @@ Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any 
 - Approvals that run out after 60 days and give their money back
 - Pages for an administrator: who holds each role, who has left, and which requests are stuck
 - A new company sees the steps that are left, sets all its budgets on one page, and starts its own approval rules after a preview
-- A public demo without passwords: each visitor gets a private copy of the made-up company for two hours and can switch between its people
+- Company sign-up, invitations by link, password links from an administrator, and closing a company, which deletes its data
+- A page that says plainly what is kept and who sees it
 - A history that the website's own database user cannot change
 - A command that finds damage to the history
 
@@ -52,17 +53,13 @@ There is no page for editing rules yet. That is stage 7. Recording what was real
 | Decisions share a lock on the company, and changes to people or budgets take it alone | Approvals in different departments can be checked together, but nobody leaves and no budget changes halfway through one |
 | Without a budget, every request goes to the finance director | A forgotten budget is noticed at once and does not mean unlimited money |
 | Only the finance director sets budgets | Otherwise raising a budget would be a way round their answer |
-| Each demo visitor gets a company of their own | Approving is the interesting part, and nobody sees what another visitor typed |
-| The website asks the database to delete ended demos, and cannot delete anything else | The database decides what has ended. The function takes no arguments, so it cannot be pointed at a real company |
-| Two copies are made in advance, and the database gives each one out once | Building one takes several seconds, which is too long for someone who has just arrived. The website can take a waiting copy but cannot give a running one more time |
-| Only an empty company can be marked as a demo | A real company can never be marked and then cleaned away |
 | The live website never receives the owner's database address | The start script uses it to update the tables, then starts the website without it |
 | A live site refuses to start if the website could change the history | A wrong setting is found before the first visitor, not after |
-| When all copies are in use, visitors share one to look at | A busy day never ends in an error page |
 | A request keeps its rule version and its route | Publishing new rules does not change what is already waiting |
 | Rules are data, checked before they are published | A set of rules that leaves some amount without an approver is refused |
 | Before a company starts its rules, the app tries them on every person | Nobody can agree to their own request, so in a small company someone may have nobody to ask. It is better to see that first |
 | Starting the rules and giving out roles take the same lock | An administrator may hold roles only until the rules start, and two clicks at the same moment cannot get round that |
+| The website asks the database to delete closed companies, and cannot delete anything else | The database decides whose 14 days are over. The function takes no arguments, so it cannot be pointed at another company |
 | Purchases from one supplier within 30 days are added up | One large purchase cannot be split into small ones |
 | HTMX asks the server for the route | The rules exist in one place, not again in the browser |
 | A request gets its number when it is sent | Deleted drafts leave no gaps |
@@ -83,6 +80,14 @@ A test starts twelve approvals at the same moment, on twelve real database conne
 | With the lock taken after the adding up | 12 | GH₵ 3,500 over |
 
 The other nine keep the yes they were given and wait for the finance director. The test is `test_many_approvals_compete_for_the_last_of_a_budget`.
+
+## Try it with two people
+
+You need two people, because nobody can approve their own request. Create a company, invite a second person and open their link in a private window. The first page lists the steps that are left. When you have finished, close the company under your name at the top. With two people the deletion takes 14 days, and with one it happens at once.
+
+## From demo to product
+
+Until December 2026 the live site was a demo that gave each visitor a private copy of a made-up company. The migration that ended it deletes only those copies. It was rehearsed on a database with four copies and one real company, and the real one was untouched. The `demo` folder now holds only old migrations, which a new database still needs.
 
 ## Run it locally
 
@@ -121,7 +126,7 @@ Open http://localhost:8080. The password for every sample person is `nodslip-dem
 python scripts/live_check.py
 ```
 
-This runs the same start steps as the live server, with a database of its own, and opens the public demo on http://localhost:8082. [docs/go-live.md](docs/go-live.md) has the steps for Render and Neon.
+This runs the same start steps as the live server, with a database of its own, and opens the site on http://localhost:8082. [docs/go-live.md](docs/go-live.md) has the steps for Render and Neon.
 
 ## Checks
 

@@ -86,18 +86,6 @@
     {% if not open_question %}<button class="button quiet" formaction="{% url 'ask' asked.pk %}">Ask a question</button>{% endif %}
   </div>
 </form>
-{% elif turn %}
-<aside class="decide turn">
-  <h2>Whose turn is it?</h2>
-  {% for person in turn %}
-  <form method="post" action="{% url 'demo-switch' %}">
-    {% csrf_token %}
-    <input type="hidden" name="person" value="{{ person.pk }}">
-    <input type="hidden" name="stay" value="{{ asked.pk }}">
-    <button class="button">Continue as {{ person.name }}</button>
-  </form>
-  {% endfor %}
-</aside>
 {% endif %}
 </div>
 {% if error and not actor and not open_question %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}

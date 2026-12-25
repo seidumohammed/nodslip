@@ -15,13 +15,11 @@ from .forms import ChangePasswordForm, CloseForm, NewPasswordForm, SignInForm
 from .middleware import closed
 from .models import Person
 from .services import PeopleError
-from .staff_views import no_demo
 from .views import admins_only, colleague, posted
 
 
 def account(request):
     """Someone's own details, and a new password."""
-    no_demo()
     form = ChangePasswordForm(request.user, posted(request))
     if form.is_valid():
         passwords.change(request.user, form.cleaned_data["password"])
@@ -42,7 +40,6 @@ def account(request):
 @require_POST
 def password_link(request, key):
     """The link is shown once and never saved."""
-    no_demo()
     admins_only(request)
     found = colleague(request, key)
     try:
@@ -60,7 +57,6 @@ def password_link(request, key):
 @login_not_required
 def reset(request, who, token):
     """Where the link leads: choose a new password."""
-    no_demo()
     found = passwords.person_for(who, token)
     if found is None:
         return used_link(request, who)
@@ -115,7 +111,6 @@ def problem(request, status):
 
 def close(request):
     """Close the company, or see that it is closing."""
-    no_demo()
     company = request.user.company
     if company.closes_at is None:
         admins_only(request)
@@ -145,7 +140,6 @@ def close(request):
 
 @require_POST
 def keep(request):
-    no_demo()
     if not closing.may_stop(request.user):
         raise Http404
     try:

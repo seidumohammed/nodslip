@@ -4,7 +4,7 @@
 {% block main %}
 <div class="heading">
   <h1>People</h1>
-  {% if not demo %}<a class="button" href="{% url 'invite' %}">Invite someone</a>{% endif %}
+  <a class="button" href="{% url 'invite' %}">Invite someone</a>
 </div>
 {% if stuck %}
 <section class="notice error">

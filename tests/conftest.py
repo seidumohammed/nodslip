@@ -42,10 +42,6 @@ def fast_and_isolated(settings):
             "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
         }
     }
-    # The same whatever .env says.
-    settings.DEMO = False
-    settings.DEMO_READY = 0  # No work in the background.
-    settings.LOGIN_URL = "sign-in"
     settings.SESSION_COOKIE_SECURE = settings.CSRF_COOKIE_SECURE = False
     cache.clear()  # Wrong passwords are counted in the cache.
 
@@ -177,3 +173,11 @@ def signed_in(person):
     client = Client()
     client.force_login(person)
     return client
+
+
+def person_of(client):
+    return Person.objects.get(pk=client.session["_auth_user_id"])
+
+
+def text_of(answer):
+    return answer.content.decode()

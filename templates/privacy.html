@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'requests' %}">Back to Nodslip</a></p>
+<h1>What Nodslip keeps, and who sees it</h1>
+<section class="slip prose">
+  <p>Nodslip is a new product, built and run by one person. This page says plainly what happens to the information you put in.</p>
+  <h2>What is kept</h2>
+  <ul class="plain">
+    <li>About you: your name, email address, job title, department and manager. Your password is stored only in a scrambled form that cannot be read back.</li>
+    <li>About work: requests, amounts, suppliers, reasons, questions, answers and budgets.</li>
+    <li>A history of who did what, and when. Nobody in a company can change or delete it.</li>
+  </ul>
+  <h2>Who sees it</h2>
+  <ul class="plain">
+    <li>People in your own company, each only as far as their work needs. Other companies see nothing.</li>
+    <li>The person who runs Nodslip can reach the database, to keep it working.</li>
+    <li>The site runs on Render and the database on Neon, both in Frankfurt. Their logs can include your internet address and the pages you opened.</li>
+    <li>There are no advertisements and no visitor tracking. Your information is not sold.</li>
+  </ul>
+  <h2>How long it stays</h2>
+  <ul class="plain">
+    <li>As long as your company uses Nodslip. When someone leaves, their name stays in the history, because the record would mean nothing without it.</li>
+    <li>An administrator can close the company. Everything in it is then deleted: at once if there is only one person, and otherwise after 14 days. The database host may hold backups a little longer.</li>
+  </ul>
+  <h2>Cookies</h2>
+  <p>Two small ones: one keeps you signed in, and one protects the forms.</p>
+  <h2>Please keep in mind</h2>
+  <ul class="plain">
+    <li>Do not enter bank details, health information or anything else that is sensitive. Nodslip does not need it.</li>
+    <li>Email addresses are not confirmed yet, because Nodslip does not send email.</li>
+    <li>There is no guarantee that the site is always available. Keep your own copy of anything you cannot lose.</li>
+  </ul>
+  <h2>Questions</h2>
+  <p>To see or correct what is kept about you, ask an administrator of your company. For anything else, <a href="https://github.com/seidumohammed/nodslip/issues">write on the project's page on GitHub</a>. That page is public, so leave out personal details.</p>
+</section>
+{% endblock %}

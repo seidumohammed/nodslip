@@ -16,8 +16,6 @@ from spending.workdays import after_working_days
 from .conftest import BOTH, approve_all, make_company, owner, sent
 
 pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
-# The owner may remove demos that have ended. See test_demo.py.
-PERMANENT = [table for table in ADD_ONLY if table != "demo_demo"]
 
 
 @pytest.fixture
@@ -57,7 +55,7 @@ def test_an_honest_history_passes(busy):
     assert "6 entries checked" in check()
 
 
-@pytest.mark.parametrize("table", PERMANENT)
+@pytest.mark.parametrize("table", ADD_ONLY)
 @pytest.mark.parametrize(
     "sql",
     [

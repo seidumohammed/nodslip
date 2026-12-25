@@ -1,4 +1,4 @@
-# Render reads this file to create the live demo. The database is on Neon,
+# Render reads this file to create the live site. The database is on Neon,
 # because Render's own free database is deleted after about 30 days.
 services:
   - type: web
@@ -16,8 +16,6 @@ services:
         sync: false # Render asks for this once. Paste the Neon address there.
       - key: WEBSITE_DATABASE_PASSWORD
         generateValue: true # For the website's own, limited database user.
-      - key: DEMO
-        value: "true"
       - key: BEHIND_PROXY
         value: "true"
       - key: SECURE_SSL_REDIRECT

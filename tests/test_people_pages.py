@@ -127,7 +127,7 @@ def test_a_leaver_is_signed_out_at_once(studio):
         {"leave": "1", "successor": studio.other.pk},
     )
     assert answer.url == "/people"
-    assert manager.get("/").url.startswith("/sign-in")
+    assert manager.get("/to-decide").url.startswith("/sign-in")
 
 
 def test_stuck_requests_are_shown_without_their_contents(studio):

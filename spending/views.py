@@ -63,7 +63,6 @@ def find(person, key):
     return found
 
 
-@require_GET
 def my_requests(request):
     mine = SpendRequest.objects.filter(requester=request.user)
     wanted = request.GET.get("show", "")
@@ -369,11 +368,6 @@ def show_request(request, found, typed="", error="", status=200):
             "questions": found.questions.all(),
             "open_question": question,
             "history": told(found),
-            "turn": (
-                others_whose_turn(request.user, found, current, question)
-                if request.demo and not actor
-                else []
-            ),
             "mine": found.requester_id == request.user.pk,
             "earlier": found.counted_pesewas - found.amount_pesewas,
             "split_days": SPLIT_DAYS,
@@ -383,15 +377,6 @@ def show_request(request, found, typed="", error="", status=200):
         },
         status=status,
     )
-
-
-def others_whose_turn(person, found, current, question):
-    """Who can act now, for the demo's "continue as" buttons."""
-    if question:
-        people = [found.requester]
-    else:
-        people = [actor.person for actor in current.actors] if current else []
-    return [other for other in people if other.pk != person.pk]
 
 
 def told(request):

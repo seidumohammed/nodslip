@@ -9,6 +9,7 @@ is alone in a company may close it at once.
 
 from datetime import timedelta
 
+from django.contrib.sessions.backends.db import SessionStore
 from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models.functions import Now
@@ -72,5 +73,7 @@ def remove_closed():
 
 
 def remove_closed_sometimes():
+    """Also forgets sessions that have ended."""
     if cache.add("closed-companies", True, LOOK_EVERY):
         remove_closed()
+        SessionStore.clear_expired()

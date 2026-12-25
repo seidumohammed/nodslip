@@ -47,8 +47,9 @@ PUBLIC = {
     "sign-in",
     "sign-up",
     "sign-out",
+    "requests",
+    "privacy",
     "demo",
-    "demo-begin",
     "health",
 }
 

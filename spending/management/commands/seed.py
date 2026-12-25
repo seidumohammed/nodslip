@@ -2,9 +2,9 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections, transaction
 
-from demo.sample import COMPANY, fill
 from people.models import Company
 from people.services import create_company
+from spending.sample import COMPANY, fill
 
 PASSWORD = "nodslip-demo-2026"  # noqa: S105 Local development only.
 
@@ -22,7 +22,7 @@ class Command(BaseCommand):
     def handle(self, reset=False, **options):
         if not settings.DEBUG:
             raise CommandError("Sample data is for development only.")
-        found = Company.objects.filter(name=COMPANY, demo__isnull=True)
+        found = Company.objects.filter(name=COMPANY)
         if reset:
             for company in list(found):
                 remove(company)

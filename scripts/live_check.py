@@ -33,7 +33,6 @@ known = prepare(
     dict(os.environ)
     | {
         "DEBUG": "false",
-        "DEMO": "true",
         "SECRET_KEY": "local-check-only-" * 4,
         "ALLOWED_HOSTS": "localhost",
         # Set here so that .env cannot supply another one.

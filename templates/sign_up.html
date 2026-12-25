@@ -11,6 +11,7 @@
     {% include "form_errors.html" %}
     <div class="fields">{% for field in form %}{% include "field.html" %}{% endfor %}</div>
     <div class="actions"><button class="button">Create company</button> <a href="{% url 'sign-in' %}">I already have an account</a></div>
+    <p class="hint below">Read <a href="{% url 'privacy' %}">what Nodslip keeps and who sees it</a> first.</p>
   </form>
 </div>
 {% endblock %}

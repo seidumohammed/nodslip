@@ -1,6 +1,6 @@
 # Nodslip: company spend approvals
 
-Status: stages 1 to 5 of 9 are built, and stage 6 is in progress. Stage 5 is built and online at https://nodslip.onrender.com. [README.md](README.md) says how to run it.
+Status: stages 1 to 6 of 9 are built. The live site is https://nodslip.onrender.com. [README.md](README.md) says how to run it.
 
 Nodslip is where staff ask to spend company money. The company's rules decide who must agree, based on the amount, the department, the type of purchase and what is left in the budget. Every step is recorded and cannot be quietly changed later.
 
@@ -180,9 +180,10 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 | 2. Staff | Departments, invitations by link, choosing who approves | Built |
 | 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | Built |
 | 4. Budgets and rules | A company sets its own budgets and starts its own rules | Built |
-| 5. Switch over | The demo is removed, and sign-up opens on the live site | |
+| 5. Switch over | The demo is removed, and sign-up opens on the live site | Built |
 
-- The live site stays a demo until step 5. Before that a new company could not finish setting up.
+- The live site was a demo until step 5. Its copies were deleted in the same update that opened sign-up.
+- The privacy page asks people to write on GitHub with questions, because there is no contact address yet.
 - Emails are not confirmed, because no email is sent yet. Someone could sign up with an address that is not theirs. This must be solved before companies rely on it.
 - Sign-up says when an email already has an account. A site that can send email can hide this, and this one cannot yet.
 - At most 20 companies can join in an hour, against automatic sign-ups.
@@ -197,20 +198,6 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - There is no timer. A visit to the site after the 14 days does the deleting. Database backups keep a copy for as long as the host keeps them.
 - A company cannot download its data yet. CSV files come in stage 8.
 - An invitation link works once, for seven days. Whoever opens it first can join in that name, so the administrator sends it privately. Links stop working when any administrator leaves or loses the job.
-
-## Public demo, until step 5
-
-Approving is the interesting part, so a view-only demo would hide it.
-
-- One click gives each visitor a private copy of the made-up company. Visitors never see each other's text or changes.
-- A bar at the top switches between people: ask as Ama, approve as Kofi, then check the record as the auditor.
-- Copies are removed after two hours, and only a limited number can exist at once. When it is full, the visitor gets a view-only version.
-- History can only be removed by a separate clean-up user, and only for demo companies.
-- The demo asks visitors not to enter personal details. Uploads are off, and sample quotes are provided.
-- No email is sent. A page shows the emails that would have gone out.
-- Registration and passwords are off while the demo is on. Django's admin site is not installed.
-
-This means every record belongs to a company, even though a normal installation has only one.
 
 ## Design
 
@@ -292,6 +279,6 @@ Paying suppliers, company cards, travel and expense claims, several currencies, 
 
 ## Sample data
 
-A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. A visitor's private copy is smaller. It has 17 requests today and grows to about 40 in stage 7, when past requests are needed to try new rules on.
+A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. It is used only for development and tests. It has 17 requests today and grows to about 40 in stage 7, when past requests are needed to try new rules on.
 
 The data includes the difficult cases on purpose: an approver who is away, one who has left, a request sent under old rules, two requests that compete for one budget, a split purchase and an approval that expired. All names, prices and suppliers are invented.

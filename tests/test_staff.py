@@ -22,8 +22,7 @@ from people.models import (
 from people.services import PeopleError
 from spending.audit import problems
 
-from .conftest import BOTH, make_company, owner, signed_in
-from .test_demo import person_of, text_of
+from .conftest import BOTH, make_company, owner, person_of, signed_in, text_of
 from .test_sign_up import GOOD, typed
 
 pytestmark = pytest.mark.django_db(databases=BOTH)
@@ -329,18 +328,6 @@ def test_someone_without_a_manager_can_be_given_one(studio):
     assert admin.get(post).status_code == 200
     answer = admin.post(post, {"person": studio.ama.pk})
     assert "works for them" in text_of(answer)
-
-
-def test_no_invitations_in_the_demo(studio, settings):
-    found = invited(studio)
-    settings.DEMO = True
-    admin = signed_in(studio.admin)
-    for address in (
-        "/invitations/new",
-        f"/invitations/{found.pk}",
-        link(found),
-    ):
-        assert admin.get(address).status_code == 404, address
 
 
 @pytest.mark.django_db(databases=BOTH, transaction=True)

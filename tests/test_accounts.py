@@ -7,6 +7,7 @@ from threading import Barrier
 from unittest.mock import patch
 
 import pytest
+from django.apps import apps
 from django.core.cache import cache
 from django.db import DatabaseError, connections, transaction
 from django.test import Client
@@ -15,12 +16,22 @@ from django.utils import timezone
 from history.models import Entry
 from people import closing, passwords, services
 from people.forms import TRIES
+from people.invitations import invite
 from people.models import Company, Person
 from people.services import PeopleError
 from spending.audit import problems
+from spending.services import ask, decide, reply
 
-from .conftest import BOTH, PASSWORD, make_company, owner, sent, signed_in
-from .test_demo import person_of, text_of
+from .conftest import (
+    BOTH,
+    PASSWORD,
+    make_company,
+    owner,
+    person_of,
+    sent,
+    signed_in,
+    text_of,
+)
 from .test_sign_up import GOOD, typed
 
 pytestmark = pytest.mark.django_db(databases=BOTH)
@@ -43,7 +54,7 @@ def test_changing_your_own_password(studio):
     answer = here.post("/account", NEW | {"current": PASSWORD}, follow=True)
     assert "Your password was changed" in text_of(answer)
     assert here.get("/").status_code == 200
-    assert elsewhere.get("/").url.startswith("/sign-in")
+    assert elsewhere.get("/to-decide").url.startswith("/sign-in")
     assert try_sign_in(studio.ama, GOOD)
     assert not try_sign_in(studio.ama, PASSWORD)
     entry = Entry.objects.get(action="password changed")
@@ -81,7 +92,7 @@ def test_an_administrator_makes_a_link(studio):
     answer = client.post(address, NEW, follow=True)
     assert "Your password was changed" in text_of(answer)
     assert person_of(client) == studio.ama
-    assert old.get("/").url.startswith("/sign-in")
+    assert old.get("/to-decide").url.startswith("/sign-in")
     actions = Entry.objects.filter(action__startswith="password")
     assert [(e.action, e.actor) for e in actions.order_by("position")] == [
         ("password link made", studio.admin),
@@ -209,10 +220,31 @@ def test_the_website_cannot_skip_the_two_weeks(studio):
     company.update(closes_at=now + timedelta(days=14))
 
 
+def one_of_everything(studio):
+    """Every kind of row, so that deleting cannot forget one."""
+    request = sent(studio.ama)
+    ask(studio.manager, request, "Which hall?", 1)
+    question = request.questions.get()
+    reply(studio.ama, request, question.pk, "The small one.")
+    decide(studio.manager, request, "approved")
+    today = timezone.localdate()
+    services.name_deputy(studio.head, studio.head, studio.it, today, today)
+    invite(
+        studio.admin,
+        "new@studio.test",
+        "New Person",
+        "Assistant",
+        studio.department,
+    )
+    names = ("people", "rules", "spending", "history")
+    ours = [m for m in apps.get_models() if m._meta.app_label in names]
+    assert [m for m in ours if not m.objects.exists()] == []
+
+
 @pytest.mark.django_db(databases=BOTH, transaction=True)
 def test_when_the_time_comes_only_that_company_is_deleted(saved):
     studio, rival = make_company(), make_company("Rival")
-    sent(studio.ama)
+    one_of_everything(studio)
     request = sent(rival.ama)
     ama, other = signed_in(studio.ama), signed_in(rival.ama)
     closing.close(studio.admin)
@@ -292,13 +324,3 @@ def test_one_link_used_twice_at_the_same_moment(saved):
     assert sorted(got_in) == [False, True]
     assert [try_sign_in(studio.ama, p) for p in choices] == got_in
     assert Entry.objects.filter(action="password reset").count() == 1
-
-
-def test_none_of_this_is_in_the_demo(studio, settings):
-    address = link(studio.admin, studio.ama)
-    settings.DEMO = True
-    admin = signed_in(studio.admin)
-    for page in ("/account", "/company/close", address):
-        assert admin.get(page).status_code == 404, page
-    for page in ("/company/keep", f"/people/{studio.ama.pk}/password"):
-        assert admin.post(page).status_code == 404, page

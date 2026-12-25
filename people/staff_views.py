@@ -1,10 +1,8 @@
 """Pages for administrators: departments, details and invitations."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -105,14 +103,7 @@ def administrator(request, key):
     return redirect("person", key=key)
 
 
-def no_demo():
-    """A copy of the demo has no real people to invite."""
-    if settings.DEMO:
-        raise Http404
-
-
 def invite(request):
-    no_demo()
     admins_only(request)
     form = InviteForm(request.user, posted(request))
     if form.is_valid():
@@ -134,7 +125,6 @@ def invite(request):
 @never_cache
 def invitation(request, key):
     """The link to send, with buttons to replace or cancel it."""
-    no_demo()
     admins_only(request)
     found = get_object_or_404(
         Invitation.objects.open().select_related("department", "manager"),
@@ -173,7 +163,6 @@ def change_invitation(request, found):
 @login_not_required
 def join(request, token):
     """Where the link leads: choose a password and start."""
-    no_demo()
     found = invitations.find(token)
     if found and found.person_id:
         return joined(request, found)

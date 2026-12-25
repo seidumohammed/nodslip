@@ -1,6 +1,5 @@
 """Pages about people: being away, leaving, and who holds a post."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
@@ -29,9 +28,6 @@ COMPANIES_PER_HOUR = 20  # For the whole site, against automatic sign-ups.
 
 @login_not_required
 def sign_in(request):
-    """With email and password. The public demo has no passwords."""
-    if settings.DEMO:
-        raise Http404
     return LoginView.as_view(
         template_name="sign_in.html",
         authentication_form=SignInForm,
@@ -42,8 +38,6 @@ def sign_in(request):
 @login_not_required
 def sign_up(request):
     """Anyone can create a company, and then looks after it."""
-    if settings.DEMO:
-        raise Http404
     if request.user.is_authenticated:
         return redirect("requests")
     form = SignUpForm(posted(request))

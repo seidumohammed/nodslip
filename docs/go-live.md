@@ -13,24 +13,21 @@ Never paste a database address or password into a chat, an issue or a file in th
 
 ## What happens at each start
 
-`scripts/start.py` creates the website's own database user, updates the tables, checks the user's rights and prepares the shared view-only company. Then it starts the website without the owner's address. The website never has it.
+`scripts/start.py` creates the website's own database user, updates the tables and checks the user's rights. Then it starts the website without the owner's address. The website never has it.
 
 ## Check after going live
 
-- Open the site, start a demo, approve a request and leave.
-- Open it in a private window and start another. The first copy must not be visible.
-- Open `/sign-in`. It should say "Not found".
-- Note how long starting a copy takes. On 25 December 2026 it took about 8 seconds online, and 3 to 4 seconds on the development computer. Other pages took under a second.
+- Open the site. The first page should offer "Create a company".
+- Create one. The first page then lists the steps that are left.
+- Invite a second person and open the link in a private window.
+- Send a request as one person and approve it as the other.
+- Open `/privacy` and check that it is still true.
+- To remove a test company with one person, choose your name at the top and close it. With two people it takes 14 days.
 
-## Settings to consider later
+## Still to decide
 
-| Setting | Meaning |
-|---|---|
-| `DEMO_COPIES` | How many private copies can be open at once. 30 if not set |
-| `DEMO_READY` | How many of those are made in advance. 2 if not set, and 0 turns it off |
-| `VISITOR_ADDRESS_HEADER` | The header with the visitor's address. With it, one address gets five private copies an hour. Without it, only the total is limited |
-
-`VISITOR_ADDRESS_HEADER` is not set, because Render does not document clearly which header a visitor cannot invent. `CF-Connecting-IP` is the likely one. Check on the live server that a value you send yourself is replaced before you switch it on.
+- **Email:** without it, addresses are not confirmed, and an only administrator who forgets their password cannot get back in.
+- **A contact address** for the privacy page.
 
 ## New versions
 
@@ -40,4 +37,4 @@ With GitHub connected, Render deploys each push after its checks pass. If a vers
 
 - Render stops a free site that nobody uses. The next visitor waits while it starts.
 - The free hours are shared by every free service in the account.
-- Copies that have ended are deleted when the site is next used, at most ten minutes later. While the site is stopped they stay in the database, but nobody can open them.
+- Companies that closed are deleted when the site is next used after their 14 days. While the site is stopped they stay in the database, but nobody can open them.

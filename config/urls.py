@@ -1,15 +1,19 @@
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.views import LogoutView
 from django.urls import path
+from django.views.generic import RedirectView
 
-from demo import views as demo
 from people import account_views as account
 from people import staff_views as staff
 from people import views as people
 from rules import views as first_rules
 from spending import budget_views, views
 
+from . import pages
+
 urlpatterns = [
-    path("", views.my_requests, name="requests"),
+    path("", pages.home, name="requests"),
+    path("privacy", pages.privacy, name="privacy"),
     path("to-decide", views.to_decide, name="to-decide"),
     path("rules", views.rules, name="rules"),
     path("rules/start", first_rules.start, name="start-rules"),
@@ -59,10 +63,12 @@ urlpatterns = [
     path("requests/<uuid:key>/reply", views.reply, name="reply"),
     path("sign-in", people.sign_in, name="sign-in"),
     path("sign-up", people.sign_up, name="sign-up"),
-    path("demo", demo.welcome, name="demo"),
-    path("demo/begin", demo.begin, name="demo-begin"),
-    path("demo/switch", demo.switch, name="demo-switch"),
-    path("demo/leave", demo.leave, name="demo-leave"),
-    path("healthz", demo.health, name="health"),
+    # The live site was a demo at this address until December 2026.
+    path(
+        "demo",
+        login_not_required(RedirectView.as_view(pattern_name="requests")),
+        name="demo",
+    ),
+    path("healthz", pages.health, name="health"),
     path("sign-out", LogoutView.as_view(), name="sign-out"),
 ]

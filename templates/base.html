@@ -11,7 +11,6 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-{% if demo %}{% include "demo/bar.html" %}{% endif %}
 {% if user.is_authenticated %}
 <header class="top">
   <div class="top-inner">
@@ -24,12 +23,12 @@
       <a href="{% url 'away' %}"{% if request.resolver_match.url_name == "away" %} aria-current="page"{% endif %}>Away</a>
       {% if user.is_admin %}<a href="{% url 'people' %}"{% if request.resolver_match.url_name == "people" %} aria-current="page"{% endif %}>People{% if stuck_count %} <span class="count">{{ stuck_count }}</span>{% endif %}</a>{% endif %}
     </nav>
-    {% if demo %}<p class="who">{{ user.name }}</p>{% else %}
+    
     <form class="who" method="post" action="{% url 'sign-out' %}">
       {% csrf_token %}
       <a href="{% url 'account' %}">{{ user.name }}</a>
       <button class="link">Sign out</button>
-    </form>{% endif %}
+    </form>
   </div>
 </header>
 {% endif %}
@@ -42,5 +41,6 @@
   {% endfor %}
   {% block main %}{% endblock %}
 </main>
+<footer><a href="{% url 'privacy' %}">Privacy</a></footer>
 </body>
 </html>

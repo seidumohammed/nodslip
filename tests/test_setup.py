@@ -26,8 +26,15 @@ from spending.budgets import BudgetError, Quarter, set_budget, set_budgets
 from spending.models import Budget, SpendRequest
 from spending.services import RequestError
 
-from .conftest import BOTH, PASSWORD, approve_all, sent, signed_in, soon
-from .test_demo import text_of
+from .conftest import (
+    BOTH,
+    PASSWORD,
+    approve_all,
+    sent,
+    signed_in,
+    soon,
+    text_of,
+)
 
 pytestmark = pytest.mark.django_db(databases=BOTH)
 RULES = (STARTING_RULES, TWO_PEOPLE_ABOVE)

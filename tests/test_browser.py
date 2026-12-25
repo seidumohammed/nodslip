@@ -76,7 +76,7 @@ def visit(chrome, live_server):
         page = context.new_page()
         page.set_default_timeout(PATIENCE)
         if through_the_form:
-            page.goto("/")
+            page.goto("/sign-in")
             page.get_by_label("Email").fill(f"{name}@studio.test")
             page.get_by_label("Password").fill(PASSWORD)
             page.get_by_role("button", name="Sign in").click()
@@ -276,56 +276,6 @@ def test_two_requests_compete_for_one_budget(studio, visit):
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_demo_from_start_to_finish(
-    saved, chrome, live_server, settings, size
-):
-    """One visitor plays three people, without any password."""
-    settings.DEMO = True
-    settings.LOGIN_URL = "demo"
-    width, height = SIZES[size]
-    context = chrome.new_context(
-        base_url=live_server.url,
-        viewport={"width": width, "height": height},
-    )
-    page = context.new_page()
-    page.set_default_timeout(PATIENCE)
-
-    def fits():
-        extra = page.evaluate(
-            "document.documentElement.scrollWidth - innerWidth"
-        )
-        assert extra <= 0, page.url
-
-    try:
-        page.goto("/")
-        fits()
-        page.get_by_role("button", name="Try the demo").click()
-        page.get_by_role("link", name="Stage lights").click()
-        fits()
-        page.get_by_role("button", name="Continue as Maame Ofori").click()
-        page.get_by_role("button", name="Approve").click()
-        expect(page.get_by_role("status")).to_contain_text("You approved")
-        page.get_by_role("link", name="Sound desk").click()
-        page.get_by_role("button", name="Approve").click()
-        expect(page.get_by_role("status")).to_contain_text(
-            "the finance director must agree too"
-        )
-        chooser = page.get_by_label("You are")
-        name = "Efua Sarpong, Finance director (1 to do)"
-        chooser.select_option(label=name)
-        page.get_by_role("button", name="Switch").click()
-        page.get_by_role("link", name="Sound desk").click()
-        fits()
-        page.get_by_label("Reason or question").fill("The band needs it.")
-        page.get_by_role("button", name="Approve").click()
-        expect(page.get_by_role("status")).to_contain_text("You approved")
-        page.get_by_role("button", name="Leave demo").click()
-        expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
-    finally:
-        context.close()
-
-
-@pytest.mark.parametrize("size", SIZES)
 def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
     width, height = SIZES[size]
     context = chrome.new_context(
@@ -335,7 +285,12 @@ def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
     page = context.new_page()
     page.set_default_timeout(PATIENCE)
     try:
-        page.goto("/sign-in")
+        extra = "document.documentElement.scrollWidth - innerWidth"
+        page.goto("/")
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("link", name="Privacy").click()
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("link", name="Back to Nodslip").click()
         page.get_by_role("link", name="Create a company").click()
         for label, text in {
             "Company name": "Brass Lantern",
@@ -347,7 +302,6 @@ def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
             "Password again": "seven green kettles",
         }.items():
             page.get_by_label(label, exact=True).fill(text)
-        extra = "document.documentElement.scrollWidth - innerWidth"
         assert page.evaluate(extra) <= 0
         page.get_by_role("button", name="Create company").click()
         expect(page.get_by_role("status")).to_contain_text("was created")

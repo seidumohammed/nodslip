@@ -45,28 +45,15 @@ a:hover { color: var(--plum-dark); }
 .count { background: var(--amber-soft); color: var(--amber); font-size: .875rem; font-weight: 700; padding: 0 .45rem; border-radius: 1rem; }
 .who { margin-left: auto; display: flex; align-items: center; gap: .9rem; color: var(--quiet); }
 
-/* The demo bar is not part of the product, so it looks different. */
-.demo { background: var(--ink); color: #fff; font-size: .9375rem; }
-.demo-inner { max-width: 64rem; margin: auto; padding: .5rem 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.25rem; }
-.demo form { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 100%; }
-.demo label { margin: 0; white-space: nowrap; }
-.demo select { width: auto; max-width: 21rem; min-width: 0; margin: 0; min-height: 2.25rem; padding: .25rem .5rem; color: var(--ink); }
-.demo .button { padding: .25rem .8rem; }
-.demo .link, .demo summary { color: #fff; }
-.demo p { margin-right: auto; }
-.demo :focus-visible { outline-color: #fff; }
-.demo summary { cursor: pointer; }
-.demo details[open] { flex-basis: 100%; }
-.demo ol { margin: .5rem 0; padding-left: 1.4rem; max-width: 44rem; }
-.turn form + form { margin-top: .75rem; }
-.turn .button { width: 100%; white-space: normal; }
 .welcome { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2.5rem; align-items: start; }
 .welcome h1 { font-size: 2.25rem; margin-bottom: 1rem; }
-.welcome form { margin: 1.5rem 0 2rem; }
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 1.5rem 0 2rem; }
 .welcome .hint { margin-top: .75rem; }
 .example { font: 700 1.25rem/1.2 var(--head); }
 .welcome .route { margin-top: 1.5rem; }
 
+footer { text-align: center; padding: 0 1.25rem 2rem; font-size: .9375rem; }
+.prose li + li { margin-top: .4rem; }
 main { max-width: 64rem; margin: auto; padding: 2.25rem 1.25rem 4rem; }
 main.medium { max-width: 46rem; }
 main.narrow { max-width: 27rem; padding-top: 5rem; }
@@ -223,8 +210,6 @@ td.amount, th.amount { padding-right: 0; }
   main { padding-top: 1.5rem; }
   .welcome { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .welcome h1 { font-size: 1.75rem; }
-  .demo form:first-child { flex-basis: 100%; }
-  .demo select { flex: 1; width: 0; }
   main.narrow { padding-top: 2.5rem; }
   .slip { padding: 1.25rem 1.25rem 2rem; }
   .fields { grid-template-columns: 1fr; }
@@ -241,4 +226,4 @@ td.amount, th.amount { padding-right: 0; }
   .history li { grid-template-columns: 1fr auto; }
   .history li p { grid-column: 1 / -1; grid-row: 2; }
 }
-@media print { .demo, .turn, .top, .decide, .actions { display: none; } }
+@media print { .top, .decide, .actions { display: none; } }

@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.shortcuts import redirect
@@ -22,7 +21,7 @@ class ClosingMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view, args, kwargs):
-        if settings.DEMO or request.resolver_match.url_name == "health":
+        if request.resolver_match.url_name == "health":
             return None
         closing.remove_closed_sometimes()
         if not request.user.is_authenticated:
