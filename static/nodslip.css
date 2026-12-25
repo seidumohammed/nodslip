@@ -173,6 +173,7 @@ th { color: var(--quiet); font-weight: 400; }
 main.medium > p + h1 { margin-top: .75rem; }
 .card { margin-top: 1.5rem; }
 .below { margin-top: .75rem; }
+.slip > p + p, .slip > p + form { margin-top: .75rem; }
 .slip > p + .field { margin-top: 1.25rem; }
 input.hidden { width: 1px; min-height: 0; padding: 0; border: 0; }
 [hidden] { display: none !important; }

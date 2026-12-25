@@ -59,6 +59,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "demo.middleware.DemoMiddleware",
+    "people.middleware.ClosingMiddleware",
 ]
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -115,6 +116,8 @@ DATABASES["owner"]["TEST"] = {
 }
 
 AUTH_USER_MODEL = "people.Person"
+AUTHENTICATION_BACKENDS = ["people.backend.PersonBackend"]
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # A link works for one day.
 LOGIN_URL = "demo" if DEMO else "sign-in"
 LOGIN_REDIRECT_URL = "requests"
 LOGOUT_REDIRECT_URL = LOGIN_URL

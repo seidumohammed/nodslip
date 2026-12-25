@@ -11,14 +11,23 @@ TRIES = 10
 MINUTES = 5
 
 
+SLOW_DOWN = f"Too many wrong passwords. Try again in {MINUTES} minutes."
+
+
+def tries_key(email):
+    return f"sign-in:{email}"
+
+
+def count_wrong(key):
+    cache.add(key, 0, MINUTES * 60)
+    cache.incr(key)
+
+
 class SignInForm(AuthenticationForm):
     """Sign-in with a limit on wrong passwords for each account."""
 
     error_messages = AuthenticationForm.error_messages | {
         "invalid_login": "That email and password do not match.",
-        "slow_down": (
-            f"Too many wrong passwords. Try again in {MINUTES} minutes."
-        ),
     }
 
     def __init__(self, *args, **kwargs):
@@ -30,14 +39,13 @@ class SignInForm(AuthenticationForm):
         return self.cleaned_data["username"].strip().lower()
 
     def clean(self):
-        key = f"sign-in:{self.cleaned_data.get('username', '')}"
+        key = tries_key(self.cleaned_data.get("username", ""))
         if cache.get(key, 0) >= TRIES:
-            raise ValidationError(self.error_messages["slow_down"])
+            raise ValidationError(SLOW_DOWN)
         try:
             cleaned = super().clean()
         except ValidationError:
-            cache.add(key, 0, MINUTES * 60)
-            cache.incr(key)
+            count_wrong(key)
             raise
         cache.delete(key)
         return cleaned
@@ -118,6 +126,66 @@ class PasswordForm(PlainForm):
         if password and "again" in cleaned and cleaned["again"] != password:
             self.add_error("again", "This is not the same password.")
         return cleaned
+
+
+class CurrentPasswordForm(PlainForm):
+    """Asks again, in case someone left their screen open.
+
+    Wrong answers count together with those on the sign-in page.
+    """
+
+    current = forms.CharField(
+        label="Your password now",
+        strip=False,
+        max_length=128,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, person, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.person = person
+
+    def clean_current(self):
+        key = tries_key(self.person.email)
+        if cache.get(key, 0) >= TRIES:
+            raise ValidationError(SLOW_DOWN)
+        if not self.person.check_password(self.cleaned_data["current"]):
+            count_wrong(key)
+            raise ValidationError("This is not your password.")
+        cache.delete(key)
+        return self.cleaned_data["current"]
+
+
+class NewPasswordForm(PasswordForm):
+    def __init__(self, person, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.person = person
+
+    def owner(self, typed):
+        return self.person
+
+
+class ChangePasswordForm(CurrentPasswordForm, PasswordForm):
+    field_order = ["current", "password", "again"]
+
+    def __init__(self, person, *args, **kwargs):
+        super().__init__(person, *args, **kwargs)
+        self.fields["password"].label = "New password"
+        self.fields["again"].label = "New password again"
+
+    def owner(self, typed):
+        return self.person
+
+
+class CloseForm(CurrentPasswordForm):
+    name = words("Type the company name", 120, "off")
+    field_order = ["name", "current"]
+
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if name.casefold() != self.person.company.name.casefold():
+            raise ValidationError("This is not the name of the company.")
+        return name
 
 
 class JoinForm(PasswordForm):

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}New password{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  <h1>Choose a new password</h1>
+  <p>For {{ person.name }}, {{ person.company }}. You sign in with {{ person.email }}.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input class="hidden" type="email" value="{{ person.email }}" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Save password</button></div>
+  </form>
+</div>
+{% endblock %}

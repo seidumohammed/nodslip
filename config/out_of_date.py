@@ -28,7 +28,7 @@ def out_of_date(request, reason=""):
     signing_in = request.path in (reverse("sign-in"), reverse("sign-up"))
     if signing_in and request.user.is_authenticated:
         return redirect("requests")  # The first press worked.
-    if request.resolver_match.url_name == "join":
+    if request.resolver_match.url_name in ("join", "reset"):
         return redirect(request.path)  # It knows if the first press worked.
     messages.error(request, TRY_AGAIN)
     came_from = urlsplit(request.headers.get("Referer", ""))

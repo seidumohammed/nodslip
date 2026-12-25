@@ -20,6 +20,14 @@
     <div class="fields">{% for field in deputy_form %}{% include "field.html" %}{% endfor %}</div>
     <div class="actions"><button class="button quiet" name="deputise" value="1">Name deputy</button></div>
   </form>
+  {% if not demo %}
+  <h2>Forgotten password</h2>
+  <p>Make a link that lets {{ person.name }} choose a new password. Making it is recorded in the history.</p>
+  <form method="post" action="{% url 'password-link' person.pk %}">
+    {% csrf_token %}
+    <div class="actions"><button class="button quiet">Make a password link</button></div>
+  </form>
+  {% endif %}
   <h2>Looking after people</h2>
   <p>{% if person.is_admin %}{{ person.name }} is an administrator. Taking this back also cancels every open invitation, because they may have kept the links.{% else %}An administrator can invite people and choose who holds each role.{% endif %}</p>
   <form method="post" action="{% url 'administrator' person.pk %}">

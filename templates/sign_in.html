@@ -11,6 +11,7 @@
     {% include "form_errors.html" %}
     {% for field in form %}{% include "field.html" %}{% endfor %}
     <div class="actions"><button class="button">Sign in</button> <a href="{% url 'sign-up' %}">Create a company</a></div>
+    <p class="hint below">Forgot your password? Ask an administrator of your company for a link.</p>
   </form>
 </div>
 {% endblock %}

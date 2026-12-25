@@ -94,23 +94,29 @@ def hold_company(company_id):
         )
 
 
-def _fresh(actor, person):
+def fresh(actor, person):
     """Read someone again after the lock. They may have just left."""
     return Person.objects.filter(
         pk=person.pk, company_id=actor.company_id, is_active=True
     ).first()
 
 
-def _start(actor):
-    lock_company(actor.company_id)
-    fresh = _fresh(actor, actor)
-    if fresh is None:
+def check_open(company):
+    """Nothing new may begin once a company's time has come."""
+    if company.closes_at and company.closes_at <= timezone.now():
+        raise PeopleError("This company was closed.")
+
+
+def start(actor):
+    check_open(lock_company(actor.company_id))
+    found = fresh(actor, actor)
+    if found is None:
         raise PeopleError("Your account is switched off.")
-    return fresh
+    return found
 
 
 def start_as_admin(actor):
-    admin = _start(actor)
+    admin = start(actor)
     if not admin.is_admin:
         raise PeopleError("Only an administrator can do this.")
     return admin
@@ -125,7 +131,7 @@ def check_colleague(admin, person):
     """Refuse people who left, and an administrator's own name."""
     if person.pk == admin.pk and not setting_up(admin.company_id):
         raise PeopleError(NO_POWER)
-    if _fresh(admin, person) is None:
+    if fresh(admin, person) is None:
         raise PeopleError("Choose someone who still works here.")
 
 
@@ -179,7 +185,7 @@ def rename_department(actor, department, name, at=None):
 def change_details(actor, person, name, job_title, department, at=None):
     admin = start_as_admin(actor)
     check_department(admin, department)
-    found = _fresh(admin, person)
+    found = fresh(admin, person)
     if found is None:
         raise PeopleError("Choose someone who still works here.")
     new = {
@@ -208,7 +214,7 @@ def set_administrator(actor, person, on, at=None):
     admin = start_as_admin(actor)
     if person.pk == admin.pk:
         raise PeopleError("Ask another administrator to do this for you.")
-    found = _fresh(admin, person)
+    found = fresh(admin, person)
     if found is None:
         raise PeopleError("Choose someone who still works here.")
     if found.is_admin == on:
@@ -237,13 +243,13 @@ def name_deputy(actor, person, deputy, starts_on, ends_on, at=None):
     but cannot name themselves.
     """
     now = at or timezone.now()
-    actor = _start(actor)
+    actor = start(actor)
     if actor.pk != person.pk:
         if not actor.is_admin:
             raise PeopleError("You can only name a deputy for yourself.")
         if deputy.pk == actor.pk:
             raise PeopleError(NO_POWER)
-    if _fresh(actor, person) is None or _fresh(actor, deputy) is None:
+    if fresh(actor, person) is None or fresh(actor, deputy) is None:
         raise PeopleError("Choose someone who still works here.")
     if deputy.pk == person.pk:
         raise PeopleError("Choose someone else as the deputy.")
@@ -290,7 +296,7 @@ def deputy_facts(period):
 @transaction.atomic
 def cancel_deputy(actor, period, at=None):
     now = at or timezone.now()
-    actor = _start(actor)
+    actor = start(actor)
     period = Deputy.objects.get(pk=period.pk, company_id=actor.company_id)
     if period.person_id != actor.pk and not actor.is_admin:
         raise PeopleError("You can only change your own deputy.")
@@ -393,7 +399,7 @@ def leave(actor, person, successor=None, at=None):
     admin = start_as_admin(actor)
     if person.pk == admin.pk:
         raise PeopleError("Ask another administrator to do this for you.")
-    leaver = _fresh(admin, person)
+    leaver = fresh(admin, person)
     if leaver is None:
         return
     if successor:

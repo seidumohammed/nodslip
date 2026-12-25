@@ -17,9 +17,14 @@ ADD_ONLY = [
     "demo_demo",
 ]
 
-# The website may ask for these two things, without any choice in them:
-# delete the demos that have ended, and give out one that is waiting.
-DEMO_FUNCTIONS = ["remove_ended_demos()", "take_ready_demo()"]
+# The website may ask for these things, without any choice in them:
+# delete the demos that have ended, give out one that is waiting, and
+# delete the companies whose notice has ended.
+WEBSITE_FUNCTIONS = [
+    "remove_ended_demos()",
+    "take_ready_demo()",
+    "remove_closed_companies()",
+]
 
 
 def website_user():
@@ -41,7 +46,7 @@ def grant_website_access(sender, using, **kwargs):
             "GRANT USAGE, SELECT ON ALL SEQUENCES"
             f" IN SCHEMA public TO {quote(user)}"
         )
-        for function in DEMO_FUNCTIONS:
+        for function in WEBSITE_FUNCTIONS:
             cursor.execute("SELECT to_regprocedure(%s)", [function])
             if cursor.fetchone()[0]:
                 cursor.execute(

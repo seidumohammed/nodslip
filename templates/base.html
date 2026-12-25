@@ -27,13 +27,16 @@
     {% if demo %}<p class="who">{{ user.name }}</p>{% else %}
     <form class="who" method="post" action="{% url 'sign-out' %}">
       {% csrf_token %}
-      <span>{{ user.name }}</span>
+      <a href="{% url 'account' %}">{{ user.name }}</a>
       <button class="link">Sign out</button>
     </form>{% endif %}
   </div>
 </header>
 {% endif %}
 <main id="main" class="{% block width %}{% endblock %}">
+  {% if user.is_authenticated and user.company.closes_at and request.resolver_match.url_name != "close" %}
+  <p class="notice error">{{ user.company }} closes on {{ user.company.closes_at|date:"j F Y" }}, and everything in it will be deleted. <a href="{% url 'close' %}">See more</a></p>
+  {% endif %}
   {% for message in messages %}
   <p class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
   {% endfor %}

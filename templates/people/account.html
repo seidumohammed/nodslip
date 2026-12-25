@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your account{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<h1>Your account</h1>
+<section class="slip">
+  <dl>
+    <div><dt>Name</dt><dd>{{ user.name }}</dd></div>
+    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+    <div><dt>Job</dt><dd>{{ user.job_title }}, {{ user.department.name }}</dd></div>
+    <div><dt>Company</dt><dd>{{ user.company }}{% if user.is_admin %}. <a href="{% url 'close' %}">Close the company</a>{% endif %}</dd></div>
+  </dl>
+  {% if not user.is_admin %}<p class="below">If something here is wrong, ask an administrator to change it.</p>{% endif %}
+  <h2>Change your password</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Change password</button></div>
+  </form>
+</section>
+{% endblock %}

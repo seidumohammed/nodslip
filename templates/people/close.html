@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Close the company{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'account' %}">Back to your account</a></p>
+<h1>Close {{ user.company }}</h1>
+<section class="slip">
+  {% if user.company.closes_at %}
+  <p>{{ user.company }} closes on {{ user.company.closes_at|date:"j F Y, H:i" }}. Until then everything works as usual. After that, every account, request, budget and history entry is deleted, and nobody can bring it back.</p>
+  {% if may_stop %}
+  <form method="post" action="{% url 'keep' %}">
+    {% csrf_token %}
+    <div class="actions"><button class="button">Keep the company open</button></div>
+  </form>
+  {% else %}<p>An administrator, or anyone who holds a company role, can stop this.</p>{% endif %}
+  {% else %}
+  <p>This deletes every account, request, budget and history entry. Nobody can bring them back.</p>
+  {% if alone %}
+  <p><strong>You are the only person here, so it happens at once.</strong></p>
+  {% else %}
+  <p>It happens after {{ days }} days. Everyone sees a message until then, and any administrator or holder of a company role can stop it.</p>
+  {% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button danger">{% if alone %}Delete everything now{% else %}Close the company{% endif %}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -20,6 +20,7 @@ from .services import (
     PeopleError,
     check_colleague,
     check_department,
+    check_open,
     lock_company,
     start_as_admin,
 )
@@ -139,7 +140,7 @@ def join(invitation, password, at=None):
     now = at or timezone.now()
     try:
         with transaction.atomic():
-            lock_company(invitation.company_id)
+            check_open(lock_company(invitation.company_id))
             found = (
                 Invitation.objects.open()
                 .filter(code=invitation.code)

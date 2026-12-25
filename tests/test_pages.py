@@ -43,6 +43,7 @@ def filled(**changes):
 
 PUBLIC = {
     "join",
+    "reset",
     "sign-in",
     "sign-up",
     "sign-out",
@@ -320,6 +321,7 @@ def test_a_list_costs_the_same_however_long(
     client = signed_in(getattr(studio, who))
     for _ in range(3):
         sent(studio.ama)
+    client.get(address)  # The first visit also looks for clean-up.
     with django_assert_num_queries(queries):
         client.get(address)
     for _ in range(5):

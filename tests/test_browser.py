@@ -374,5 +374,12 @@ def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
         page.get_by_label("Password again").fill("nine purple ladders")
         page.get_by_role("button", name="Join").click()
         expect(page.get_by_role("status")).to_contain_text("Welcome to")
+        page.get_by_role("link", name="Kojo Badu").click()
+        assert page.evaluate(extra) <= 0
+        page.get_by_label("Your password now").fill("nine purple ladders")
+        page.get_by_label("New password", exact=True).fill("ten red buckets")
+        page.get_by_label("New password again").fill("ten red buckets")
+        page.get_by_role("button", name="Change password").click()
+        expect(page.get_by_role("status")).to_contain_text("was changed")
     finally:
         context.close()

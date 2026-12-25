@@ -12,6 +12,8 @@ class Company(models.Model):
 
     name = models.CharField(max_length=120)
     last_request_number = models.PositiveIntegerField(default=0)
+    # When everything the company has will be deleted.
+    closes_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.name

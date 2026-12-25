@@ -178,7 +178,7 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 |---|---|---|
 | 1. Join | Create a company, with an email and password | Built |
 | 2. Staff | Departments, invitations by link, choosing who approves | Built |
-| 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | |
+| 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | Built |
 | 4. Budgets and rules | A company sets its own budgets and starts its own rules | |
 | 5. Switch over | The demo is removed, and sign-up opens on the live site | |
 
@@ -189,6 +189,10 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - Until a company publishes its first rules, its administrator may give roles to themselves. A small company may have nobody else, and nothing can be approved yet. After that it takes a second administrator. Every appointment is in the history.
 - An administrator could still invite a made-up colleague and make them the second administrator. The app cannot know who is real, but the history shows each step.
 - Nobody can approve their own request, whatever roles they hold. A company needs at least two people.
+- An administrator makes a link for someone who forgot their password. It works once, for one day, and the history records it. An administrator could use such a link themselves, so the owner's old password stops working and they notice. Sending email will solve this. Until then, an only administrator who forgets their password is locked out.
+- Closing a company deletes everything, including the approval history. So it takes 14 days, everyone sees a message, and any administrator or holder of a company role can stop it. The database refuses a shorter notice. Someone who is alone in a company can delete it at once.
+- There is no timer. A visit to the site after the 14 days does the deleting. Database backups keep a copy for as long as the host keeps them.
+- A company cannot download its data yet. CSV files come in stage 8.
 - An invitation link works once, for seven days. Whoever opens it first can join in that name, so the administrator sends it privately. Links stop working when any administrator leaves or loses the job.
 
 ## Public demo, until step 5
