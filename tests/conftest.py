@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from django.core.cache import cache
 from django.db import connections
-from django.test import Client
+from django.test import Client, override_settings
 from django.utils import timezone
 
 from people.directory import Directory
@@ -22,12 +22,21 @@ PASSWORD = "a-long-test-password"
 BOTH = ["default", "owner"]
 
 
+@pytest.fixture(scope="session", autouse=True)
+def plain_http():
+    """The browser's test server has no HTTPS.
+
+    It starts before the settings for each test, and remembers this one.
+    """
+    with override_settings(SECURE_SSL_REDIRECT=False):
+        yield
+
+
 @pytest.fixture(autouse=True)
 def fast_and_isolated(settings):
     settings.PASSWORD_HASHERS = [
         "django.contrib.auth.hashers.MD5PasswordHasher"
     ]
-    settings.SECURE_SSL_REDIRECT = False
     settings.STORAGES = settings.STORAGES | {
         "staticfiles": {
             "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
