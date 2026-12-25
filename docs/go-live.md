@@ -8,7 +8,7 @@ Never paste a database address or password into a chat, an issue or a file in th
 
 1. **GitHub:** the code is in the `nodslip` repository. Render waits for its checks to pass.
 2. **Neon:** open the `nodslip` project (Frankfurt, the same region as the site), choose Connect and copy the address. Keep the owner that Neon made with the project. Do not create another database user on Neon's pages: users made there may write to every table.
-3. **Render:** choose New, then Blueprint, and pick the repository. If it is not listed, give Render access to it on GitHub, because it is private. Render reads `render.yaml` and asks for `OWNER_DATABASE_URL`. Paste the Neon address there. Check that the plan says Free, then apply.
+3. **Render:** choose New, then Blueprint, and pick the repository. If it is not listed, give Render access to it on GitHub. Render reads `render.yaml` and asks for `OWNER_DATABASE_URL`. Paste the Neon address there. Check that the plan says Free, then apply.
 4. Wait for the first start. The log should say "The website's user cannot change the history." If the database gives the website too many rights, the site refuses to start and names the table.
 
 ## What happens at each start
