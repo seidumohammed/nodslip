@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Rules{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<h1>Who needs to agree</h1>
+{% if rule_set %}
+<section class="slip">
+  <p class="slip-top"><span>Version {{ rule_set.version }}, since {{ rule_set.published_at|date:"j F Y" }}</span></p>
+  <p>{{ rule_set.note }}</p>
+  <table>
+    <thead><tr><th scope="col">For</th><th scope="col">Ask</th></tr></thead>
+    <tbody>{% for role, reason in rules %}<tr><td>{{ reason|capfirst }}</td><td>{{ role }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>Every rule that matches is used.</p>
+  <ul class="plain">
+    {% if rule_set.two_people_above %}<li>Above {{ rule_set.two_people_above|short }}, two different people must agree.</li>{% endif %}
+    <li>Nobody answers their own request. It goes to the next person up.</li>
+    <li>Requests to the same supplier within {{ split_days }} days are added together.</li>
+    <li>After {{ late_days }} working days without an answer, the approver's manager may answer too. Nothing is approved by waiting.</li>
+    <li>When a request is more than the budget has left, the finance director must also agree, with a reason.</li>
+    <li>An approval lasts 60 days.</li>
+    <li>A request keeps the rules it was sent under, even if they change later.</li>
+  </ul>
+  <h2>Who holds each role</h2>
+  <dl>
+    {% for role, person in holders %}<div><dt>{{ role }}</dt><dd>{{ person.name|default:"Nobody" }}</dd></div>{% endfor %}
+    {% for department in departments %}<div><dt>Head of {{ department.name }}</dt><dd>{{ department.head.name|default:"Nobody" }}</dd></div>{% endfor %}
+  </dl>
+</section>
+{% else %}
+<p class="empty">Your company has no approval rules yet.</p>
+{% endif %}
+{% endblock %}

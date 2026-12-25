@@ -1,0 +1,12 @@
+{% load nodslip %}
+{% if room.over %}
+<p class="total">{{ room.over|cedis }} <span class="unit">over {% if room.budget %}a budget of {{ room.amount|short }}{% else %}budget{% endif %}</span></p>
+{% else %}
+<p class="total">{{ room.left|cedis }} <span class="unit">left{% if room.budget %} of {{ room.amount|short }}{% endif %}</span></p>
+{% endif %}
+<svg class="bar{% if room.share >= close %} full{% endif %}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ room.share }}" height="10"/></svg>
+<dl>
+  <div><dt>Promised</dt><dd>{{ room.promised|cedis }}</dd></div>
+  <div><dt>Waiting</dt><dd>{{ room.waiting|cedis }}</dd></div>
+</dl>
+{% if not room.budget %}<p class="alert">No budget is set. The finance director has to agree to each request.</p>{% endif %}

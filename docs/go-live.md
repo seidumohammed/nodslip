@@ -1,0 +1,38 @@
+# Putting Nodslip online
+
+The site runs on Render and the database on Neon. Both have a free plan. You need an account with each, and the code in a GitHub repository.
+
+Never paste a database address or password into a chat, an issue or a file in the repository. It belongs only in Render's own page.
+
+## Steps
+
+1. **GitHub:** create the repository and push the code. Wait until the checks are green.
+2. **Neon:** create a project named `nodslip` in the Frankfurt region, the same region as the site. Copy the connection string of the owner that Neon made with the project. Do not create another database user on Neon's pages: users made there may write to every table.
+3. **Render:** choose New, then Blueprint, and pick the repository. Render reads `render.yaml` and asks for `OWNER_DATABASE_URL`. Paste the Neon address there.
+4. Wait for the first start. The log should say "The website's user cannot change the history." If the database gives the website too many rights, the site refuses to start and names the table.
+
+## What happens at each start
+
+`scripts/start.py` creates the website's own database user, updates the tables, checks the user's rights and prepares the shared view-only company. Then it starts the website without the owner's address. The website never has it.
+
+## Check after going live
+
+- Open the site, start a demo, approve a request and leave.
+- Open it in a private window and start another. The first copy must not be visible.
+- Open `/sign-in`. It should say "Not found".
+- Note how long starting a copy takes. It took 3 to 4 seconds on the development computer.
+
+## Settings to consider later
+
+| Setting | Meaning |
+|---|---|
+| `DEMO_COPIES` | How many private copies can be open at once. 30 if not set |
+| `VISITOR_ADDRESS_HEADER` | The header with the visitor's address. With it, one address gets five private copies an hour. Without it, only the total is limited |
+
+`VISITOR_ADDRESS_HEADER` is not set, because Render does not document clearly which header a visitor cannot invent. `CF-Connecting-IP` is the likely one. Check on the live server that a value you send yourself is replaced before you switch it on.
+
+## Known limits of the free plan
+
+- Render stops a free site that nobody uses. The next visitor waits while it starts.
+- The free hours are shared by every free service in the account.
+- Copies that have ended are deleted when the site is next used, at most ten minutes later. While the site is stopped they stay in the database, but nobody can open them.

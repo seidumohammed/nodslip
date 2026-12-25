@@ -1,0 +1,10 @@
+{% if periods %}
+<ul class="rows plain-rows">
+  {% for period in periods %}
+  <li>
+    <p><strong>{{ period.deputy.name }}</strong><br>{{ period.starts_on|date:"j M" }} to {{ period.ends_on|date:"j M Y" }}</p>
+    <form method="post" action="{% url 'cancel-deputy' period.pk %}">{% csrf_token %}<button class="link danger">Cancel<span class="hidden"> {{ period.deputy.name }}</span></button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Budgets{% endblock %}
+{% block main %}
+<h1>Budgets</h1>
+<nav class="quarters" aria-label="Quarter">
+  <a href="?quarter={{ quarter.previous.key }}">Earlier</a>
+  <strong>{{ quarter }}</strong>
+  <a href="?quarter={{ quarter.next.key }}">Later</a>
+</nav>
+<ul class="budgets">
+  {% for room in rooms %}
+  <li class="card-box">
+    <h2><a href="{% url 'budget' room.department.pk quarter.key %}">{{ room.department }}</a></h2>
+    {% include "spending/room.html" %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="hint">Money is promised when the last person agrees. Requests that are still waiting do not use any. An approval lasts 60 days, and then its money goes back.</p>
+{% endblock %}

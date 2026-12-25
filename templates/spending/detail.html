@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}{{ asked.reference }}: {{ asked.title }}{% endblock %}
+{% block main %}
+<div class="split{% if not actor and not turn %} single{% endif %}">
+<article class="slip">
+  <p class="slip-top"><span>{{ asked.reference }}</span> {% include "spending/status.html" with status=asked.shown_status label=asked.shown_label %}</p>
+  <h1>{{ asked.title }}</h1>
+  <p class="total">{{ asked.amount_pesewas|cedis }}</p>
+  <dl>
+    <div><dt>Supplier</dt><dd>{{ asked.supplier }}</dd></div>
+    <div><dt>Type</dt><dd>{{ asked.get_category_display }}</dd></div>
+    <div><dt>Needed by</dt><dd>{{ asked.needed_on|date:"j F Y" }}</dd></div>
+    <div><dt>Asked by</dt><dd>{{ asked.requester.name }}, {{ asked.department }}</dd></div>
+    {% if asked.approved_at %}<div><dt>{% if asked.expired %}Ran out{% else %}Valid until{% endif %}</dt><dd>{{ asked.runs_out_at|date:"j F Y" }}</dd></div>{% endif %}
+    <div><dt>Rules</dt><dd>Version {{ asked.rule_set.version }}</dd></div>
+  </dl>
+  {% if asked.revision > 1 %}<p class="hint">Changed after it was sent. Answers given before the change do not count.</p>{% endif %}
+  <h2>Why it is needed</h2>
+  <div class="reason">{{ asked.reason|linebreaks }}</div>
+  <h2>Who needs to agree</h2>
+  <ol class="route">
+    <li class="done"><strong>{{ asked.requester.name }}</strong><span>asked on {{ asked.sent_at|date:"j M" }}</span></li>
+    {% for step in steps %}
+    {% if step.decision %}
+    <li class="{% if step.decision.outcome == 'approved' %}done{% else %}no{% endif %}"><strong>{{ step.person.name }}{% if step.decision.on_behalf_of %}, for {{ step.decision.on_behalf_of.name }}{% endif %}</strong><span>{{ step.label }}: {{ step.why }}</span><span>{{ step.decision.get_outcome_display }} on {{ step.decision.created_at|date:"j M" }}</span></li>
+    {% elif not current %}
+    <li class="later"><strong>{{ step.label }}</strong><span>Was not asked</span></li>
+    {% elif not step.person %}
+    <li class="no"><strong>Nobody</strong><span>{{ step.label }}: {{ step.why }}</span><span>Nobody can answer this at the moment</span></li>
+    {% else %}
+    <li class="{% if step.position == current.position %}next{% else %}later{% endif %}"><strong>{% if step.person == user %}You{% else %}{{ step.person.name }}{% endif %}</strong><span>{{ step.label }}: {{ step.why }}</span>{% if step.position == current.position %}<span>{% if open_question %}Waiting for a reply from {{ asked.requester.name }}{% else %}Has not answered yet{% endif %}</span>
+      {% for other in step.actors %}{% if other.why %}<span>{% if other.person == user %}You{% else %}{{ other.person.name }}{% endif %} can answer {{ other.why }}</span>{% endif %}{% endfor %}
+      {% if step.late_from and step.actors|length == 1 %}<span>After {{ step.late_from|date:"j M" }}, {% if step.person == user %}your{% else %}their{% endif %} manager can answer too</span>{% endif %}
+      {% elif step.deputy %}<span>Away. {{ step.deputy.name }} can answer too</span>{% endif %}</li>
+    {% endif %}
+    {% endfor %}
+  </ol>
+  {% if earlier %}<p class="hint">{{ asked.requester.name }} also asked for {{ earlier|cedis }} from this supplier in the {{ split_days }} days before. The limits were checked with {{ asked.counted_pesewas|cedis }}.</p>{% endif %}
+  {% for comment in comments %}<blockquote><p>{{ comment.reason }}</p><footer>{{ comment.decided_by.name }}</footer></blockquote>{% endfor %}
+  {% if questions %}
+  <h2>Questions</h2>
+  {% for question in questions %}
+  <blockquote><p>{{ question.text }}</p><footer>{{ question.asked_by.name }}, {{ question.created_at|date:"j M" }}</footer></blockquote>
+  {% if question.answer %}<blockquote class="reply"><p>{{ question.answer.text }}</p><footer>{{ asked.requester.name }}, {{ question.answer.created_at|date:"j M" }}</footer></blockquote>{% endif %}
+  {% endfor %}
+  {% endif %}
+  {% if mine and open_question %}
+  <form method="post" action="{% url 'reply' asked.pk %}" novalidate>
+    {% csrf_token %}
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="question" value="{{ open_question.pk }}">
+    <div class="field"><label for="reply">Your reply</label>
+    <textarea id="reply" name="text" rows="3" maxlength="1000">{{ typed }}</textarea></div>
+    <div class="actions"><button class="button">Send reply</button></div>
+  </form>
+  {% endif %}
+  {% if mine and asked.status == "waiting" %}
+  <form class="actions" method="post" action="{% url 'withdraw' asked.pk %}">
+    {% csrf_token %}
+    <a class="button quiet" href="{% url 'edit' asked.pk %}">Change request</a>
+    <button class="button quiet">Withdraw request</button>
+  </form>
+  {% endif %}
+</article>
+{% if actor %}
+<form class="decide" method="post" action="{% url 'decide' asked.pk %}" novalidate>
+  {% csrf_token %}
+  <h2>Your decision</h2>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <input type="hidden" name="revision" value="{{ asked.revision }}">
+  <input type="hidden" name="step" value="{{ current.position }}">
+  {% if actor.why %}<p>You are answering {{ actor.why }}.</p>{% endif %}
+  {% if answering|length > 1 %}<p>Approving counts for {% if actor.why %}each step {{ actor.holder.name }} holds{% else %}each step you hold{% endif %}: {{ answering|join:", " }}.</p>{% endif %}
+  {% if over_by and deciding_over %}<p class="alert">Approving goes {{ over_by|cedis }} over the {{ asked.department }} budget. Give a reason.</p>
+  {% elif over_by %}<p class="alert">This is more than the {{ asked.department }} budget has left. The finance director must also agree.</p>
+  {% elif room %}<p class="after">After this, the {{ asked.department }} budget has {{ left_after|cedis }} left.</p>{% endif %}
+  <div class="field">
+    <label for="reason">Reason or question</label>
+    <p class="hint" id="reason_hint">Needed if you refuse or ask. {{ asked.requester.name }} will see it.</p>
+    <textarea id="reason" name="reason" rows="4" maxlength="1000" aria-describedby="reason_hint">{{ typed }}</textarea>
+  </div>
+  <div class="actions">
+    <button class="button" name="outcome" value="approved">Approve</button>
+    <button class="button quiet" name="outcome" value="refused">Refuse</button>
+    {% if not open_question %}<button class="button quiet" formaction="{% url 'ask' asked.pk %}">Ask a question</button>{% endif %}
+  </div>
+</form>
+{% elif turn %}
+<aside class="decide turn">
+  <h2>Whose turn is it?</h2>
+  {% for person in turn %}
+  <form method="post" action="{% url 'demo-switch' %}">
+    {% csrf_token %}
+    <input type="hidden" name="person" value="{{ person.pk }}">
+    <input type="hidden" name="stay" value="{{ asked.pk }}">
+    <button class="button">Continue as {{ person.name }}</button>
+  </form>
+  {% endfor %}
+</aside>
+{% endif %}
+</div>
+{% if error and not actor and not open_question %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<section class="history">
+  <h2>History</h2>
+  <ol>
+    {% for entry in history %}
+    <li>
+      <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"j M Y, H:i" }}</time>
+      <p>{{ entry.actor.name }}
+      {% if entry.action == "sent" %}sent this to {{ entry.asked.name }}, asking for {{ entry.details.amount_pesewas|cedis }}.
+      {% elif entry.action == "changed" %}changed this and asked {{ entry.asked.name }} again.
+      {% for label, old, new in entry.changes %}<br>{{ label }}: {{ old }} became {{ new }}{% endfor %}
+      {% elif entry.action == "asked" %}asked a question.
+      {% elif entry.action == "replied" %}replied.
+      {% else %}{{ entry.action }} this{% if entry.for_person %} for {{ entry.for_person.name }}{% endif %}.{% if entry.details.over_by %} It goes {{ entry.details.over_by|cedis }} over budget.{% endif %}{% if entry.details.added.0 == "over_budget" %} The budget has too little left, so the finance director must agree too.{% elif entry.details.added %} A second person must now agree.{% endif %}{% endif %}</p>
+      <code title="Fingerprint of this entry">{{ entry.fingerprint|slice:":8" }}</code>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="hint">Entries cannot be edited. The code beside each one changes if anything in it does.</p>
+</section>
+{% endblock %}

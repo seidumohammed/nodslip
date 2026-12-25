@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ name }}{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'people' %}">Back to people</a></p>
+<h1>{{ name }}</h1>
+<form class="slip" method="post" novalidate>
+  {% csrf_token %}
+  <p>Requests that are waiting for this role move to the new person at once.</p>
+  {% include "form_errors.html" %}
+  {% for field in form %}{% include "field.html" %}{% endfor %}
+  <div class="actions"><button class="button">Save</button></div>
+</form>
+{% endblock %}

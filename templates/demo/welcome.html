@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Company spending, agreed first{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+{% if ended %}<p class="notice" role="status">Your copy has closed, and everything in it is deleted. You can start a new one.</p>{% endif %}
+<div class="welcome">
+  <section>
+    <h1>Company spending, agreed before it happens</h1>
+    <p>Staff ask to spend. The company's rules decide who must agree, and in what order. Every answer goes into a record that nobody can quietly change.</p>
+    <form method="post" action="{% url 'demo-begin' %}">
+      {% csrf_token %}
+      <button class="button">Try the demo</button>
+      <p class="hint">No account needed. Preparing your copy takes a few seconds.</p>
+    </form>
+    <h2>What you get</h2>
+    <ul class="plain">
+      <li>Your own copy of Larkfield Studio, a made-up events company. Other visitors cannot see what you do.</li>
+      <li>A bar at the top to switch between people: ask as one, approve as another.</li>
+      <li>Two hours. Then the copy closes and is deleted.</li>
+    </ul>
+    <p class="hint">Please do not type real names or other personal details.</p>
+  </section>
+  <section class="slip" aria-label="Example of a request">
+    <p class="slip-top"><span>Example</span> {% include "spending/status.html" with status="waiting" label="Waiting" %}</p>
+    <p class="example">Stage lights for the spring launch</p>
+    <p class="total">GH₵ 7,800</p>
+    <ol class="route">
+      <li class="done"><strong>Ama Owusu</strong><span>asked</span></li>
+      <li class="done"><strong>Kofi Mensah</strong><span>Manager: every request</span></li>
+      <li class="done"><strong>Yaw Darko</strong><span>Department head: above GH₵ 500</span></li>
+      <li class="next"><strong>Maame Ofori</strong><span>Finance lead: above GH₵ 5,000</span></li>
+    </ol>
+  </section>
+</div>
+{% endblock %}

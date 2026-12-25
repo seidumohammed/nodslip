@@ -1,0 +1,15 @@
+{% load nodslip %}
+{% if no_rules %}
+<p class="notice error">Your company has no approval rules yet, so this cannot be sent. You can still save a draft.</p>
+{% else %}
+<ol class="route">
+  <li class="done"><strong>{{ user.name }}</strong><span>asks</span></li>
+  {% for step in steps %}
+  <li class="{% if step.person %}later{% else %}no{% endif %}"><strong>{{ step.person.name|default:"Nobody" }}</strong><span>{{ step.label }}: {{ step.why }}</span>{% if step.deputy %}<span>Away. {{ step.deputy.name }} can answer too</span>{% endif %}</li>
+  {% endfor %}
+</ol>
+{% if earlier %}<p class="hint">You asked for {{ earlier|cedis }} from this supplier in the last {{ split_days }} days. That is added when the limits are checked.</p>{% endif %}
+{% if nobody %}<p class="notice error">Somebody is missing from this list, so it cannot be sent at the moment. You can still save a draft.</p>{% endif %}
+{% if room %}<p class="hint">{{ room.department }} budget, {{ room.quarter }}: {% if room.budget %}{{ room.left|cedis }} left{% else %}not set yet{% endif %}.</p>{% endif %}
+{% if missing %}<p class="hint">This can change when you fill in the {{ missing|join:", " }}.</p>{% endif %}
+{% endif %}

@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 79 # PEP 8
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "N", "D205", "F", "I", "UP", "B", "DJ", "S"]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 72 # PEP 8, for comments and docstrings
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]

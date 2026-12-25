@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Away{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<h1>When you are away</h1>
+<section class="slip">
+  <p>Your deputy can answer requests for you on the days you choose. You can still answer too. Their name is recorded beside yours.</p>
+  {% if periods %}<h2>Your deputies</h2>{% include "people/periods.html" %}{% endif %}
+  <h2>Name a deputy</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" %}
+    <div class="fields">{% for field in form %}{% include "field.html" %}{% endfor %}</div>
+    <div class="actions"><button class="button">Name deputy</button></div>
+  </form>
+  {% if standing_in %}
+  <h2>You are a deputy for</h2>
+  <ul class="plain">{% for period in standing_in %}<li>{{ period.person.name }}, {{ period.starts_on|date:"j M" }} to {{ period.ends_on|date:"j M Y" }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endblock %}

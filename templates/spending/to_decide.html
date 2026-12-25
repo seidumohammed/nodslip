@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}To decide{% endblock %}
+{% block main %}
+<div class="heading"><h1>To decide</h1></div>
+{% if requests %}
+<ul class="rows">
+  {% for item in requests %}
+  <li>
+    <div class="what">
+      <a href="{% url 'request' item.pk %}">{{ item.title }}</a>
+      <p>{{ item.requester.name }}, {{ item.department }}. Sent {{ item.sent_at|date:"j M" }}</p>
+      {% if item.actor.why %}<p class="alert">You can answer {{ item.actor.why }}</p>{% endif %}
+    </div>
+    <p class="amount">{{ item.amount_pesewas|cedis }}</p>
+    <p class="when">Needed by {{ item.needed_on|date:"j M" }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+  <h2>Nothing is waiting for you</h2>
+  <p>Requests appear here when it is your turn to answer, oldest first.</p>
+</div>
+{% endif %}
+{% if asked %}
+<h2>Waiting for a reply</h2>
+<ul class="rows">
+  {% for item in asked %}
+  <li>
+    <div class="what">
+      <a href="{% url 'request' item.pk %}">{{ item.title }}</a>
+      <p>{{ item.requester.name }} has a question to answer first</p>
+    </div>
+    <p class="amount">{{ item.amount_pesewas|cedis }}</p>
+    <p class="when">Needed by {{ item.needed_on|date:"j M" }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

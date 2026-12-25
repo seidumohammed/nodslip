@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}{{ room.department }} budget{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'budgets' %}?quarter={{ quarter.key }}">Back to budgets</a></p>
+<h1>{{ room.department }}, {{ quarter }}</h1>
+<section class="slip">
+  {% include "spending/room.html" %}
+  {% if using %}
+  <h2>What the money is promised to</h2>
+  <table>
+    <thead><tr><th scope="col">Request</th><th scope="col">Asked by</th><th scope="col">Held until</th><th scope="col" class="amount">Amount</th></tr></thead>
+    <tbody>{% for item in using %}<tr><td>{{ item.reference }}</td><td>{{ item.requester.name }}</td><td>{{ item.runs_out_at|date:"j M" }}</td><td class="amount">{{ item.amount_pesewas|cedis }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if form %}
+  <h2>{% if room.budget %}Change this budget{% else %}Set this budget{% endif %}</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Save budget</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

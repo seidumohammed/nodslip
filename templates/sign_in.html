@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  <h1>Sign in</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Sign in</button></div>
+  </form>
+</div>
+{% endblock %}

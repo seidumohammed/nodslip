@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Requests{% endblock %} | Nodslip</title>
+  <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'nodslip.css' %}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true, "historyCacheSize": 0}'>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+{% if demo %}{% include "demo/bar.html" %}{% endif %}
+{% if user.is_authenticated %}
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="{% url 'requests' %}">Nodslip</a>
+    <nav aria-label="Main">
+      <a href="{% url 'requests' %}"{% if request.resolver_match.url_name == "requests" %} aria-current="page"{% endif %}>My requests{% if question_count %} <span class="count">{{ question_count }}</span>{% endif %}</a>
+      <a href="{% url 'to-decide' %}"{% if request.resolver_match.url_name == "to-decide" %} aria-current="page"{% endif %}>To decide{% if to_decide_count %} <span class="count">{{ to_decide_count }}</span>{% endif %}</a>
+      <a href="{% url 'budgets' %}"{% if request.resolver_match.url_name == "budgets" %} aria-current="page"{% endif %}>Budgets</a>
+      <a href="{% url 'rules' %}"{% if request.resolver_match.url_name == "rules" %} aria-current="page"{% endif %}>Rules</a>
+      <a href="{% url 'away' %}"{% if request.resolver_match.url_name == "away" %} aria-current="page"{% endif %}>Away</a>
+      {% if user.is_admin %}<a href="{% url 'people' %}"{% if request.resolver_match.url_name == "people" %} aria-current="page"{% endif %}>People{% if stuck_count %} <span class="count">{{ stuck_count }}</span>{% endif %}</a>{% endif %}
+    </nav>
+    {% if demo %}<p class="who">{{ user.name }}</p>{% else %}
+    <form class="who" method="post" action="{% url 'sign-out' %}">
+      {% csrf_token %}
+      <span>{{ user.name }}</span>
+      <button class="link">Sign out</button>
+    </form>{% endif %}
+  </div>
+</header>
+{% endif %}
+<main id="main" class="{% block width %}{% endblock %}">
+  {% for message in messages %}
+  <p class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
+  {% endfor %}
+  {% block main %}{% endblock %}
+</main>
+</body>
+</html>

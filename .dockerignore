@@ -1,0 +1,11 @@
+**/.env
+**/__pycache__
+**/*.log
+.git
+.github
+.pytest_cache
+.ruff_cache
+.venv
+docs
+staticfiles
+tests

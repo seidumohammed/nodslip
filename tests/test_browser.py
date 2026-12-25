@@ -1,0 +1,324 @@
+"""Whole journeys in a real browser, with several people in turn.
+
+Uses the Chrome that is already installed.
+"""
+
+import os
+
+import pytest
+from django.utils import timezone
+from playwright.sync_api import Error, expect, sync_playwright
+
+from people.models import Person
+from spending.audit import problems
+from spending.budgets import Quarter
+
+from .conftest import BOTH, PASSWORD, make_company, sent, signed_in, soon
+
+pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
+
+# Milliseconds. A busy computer can take many seconds to show a page.
+PATIENCE = 30_000
+expect.set_options(timeout=PATIENCE)
+SIZES = {"desktop": (1280, 800), "phone": (375, 812)}
+
+
+def warm_up(browser, address, tries=3):
+    """Load one small file before the tests begin.
+
+    On a busy computer, Chrome sometimes drops the first page it is
+    asked for after starting. The tests themselves never try again.
+    """
+    page = browser.new_page()
+    try:
+        page.goto(f"{address}/static/icon.svg")
+    except Error:
+        if tries == 1:
+            raise
+        warm_up(browser, address, tries - 1)
+    finally:
+        page.close()
+
+
+@pytest.fixture(scope="module")
+def chrome(live_server):
+    # Playwright keeps an event loop running in this thread, which
+    # Django would otherwise refuse to use the database from.
+    os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "1"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        warm_up(browser, live_server.url)
+        yield browser
+        browser.close()
+    del os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"]
+
+
+@pytest.fixture
+def studio(saved):
+    return make_company()
+
+
+@pytest.fixture
+def visit(chrome, live_server):
+    """Open the site as one person, each with their own cookies."""
+    contexts = []
+
+    def as_person(name, size="desktop", through_the_form=False, **options):
+        width, height = SIZES[size]
+        context = chrome.new_context(
+            base_url=live_server.url,
+            viewport={"width": width, "height": height},
+            locale="en-GB",
+            **options,
+        )
+        contexts.append(context)
+        page = context.new_page()
+        page.set_default_timeout(PATIENCE)
+        if through_the_form:
+            page.goto("/")
+            page.get_by_label("Email").fill(f"{name}@studio.test")
+            page.get_by_label("Password").fill(PASSWORD)
+            page.get_by_role("button", name="Sign in").click()
+        else:
+            person = Person.objects.get(email=f"{name}@studio.test")
+            cookie = signed_in(person).cookies["sessionid"].value
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": cookie,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            page.goto("/")
+        expect(page.get_by_role("heading", level=1)).to_have_text(
+            "My requests"
+        )
+        return page
+
+    yield as_person
+    for context in contexts:
+        context.close()
+
+
+def fill(page):
+    page.get_by_role("link", name="New request").click()
+    page.get_by_label("What is it for?").fill("Stage lights")
+    page.get_by_label("Supplier").fill("Brightwell Hire")
+    page.get_by_label("Type").select_option("Equipment")
+    page.get_by_label("Amount in cedis").fill("480")
+    page.get_by_label("Needed by").fill(soon().isoformat())
+    page.get_by_label("Why is it needed?").fill("The hall has none.")
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("scripts", [True, False])
+def test_ask_and_approve(studio, visit, size, scripts):
+    ama = visit("ama", size, True, java_script_enabled=scripts)
+    fill(ama)
+    ama.get_by_role("button", name="Send request").click()
+    expect(ama.get_by_role("status")).to_have_text("NS-0001 was sent.")
+
+    manager = visit("manager", size, java_script_enabled=scripts)
+    manager.get_by_role("link", name="To decide 1").click()
+    manager.get_by_role("link", name="Stage lights").click()
+    manager.get_by_role("button", name="Approve").click()
+    expect(manager.get_by_role("status")).to_have_text("You approved NS-0001.")
+
+    ama.reload()
+    expect(ama.locator(".status")).to_have_text("Approved")
+    expect(ama.locator(".history li")).to_have_count(2)
+    assert problems(studio.company) == []
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_no_page_is_wider_than_the_screen(studio, visit, size):
+    request = sent(studio.ama, title="A" * 120, amount_pesewas=30_000_00)
+    studio.manager.is_admin = True
+    studio.manager.save()
+    page = visit("manager", size)
+    for address in [
+        "/",
+        "/to-decide",
+        "/requests/new",
+        "/rules",
+        "/away",
+        "/budgets",
+        f"/budgets/{studio.department.pk}/2027-1",
+        "/people",
+        f"/people/{studio.ama.pk}",
+        "/posts/role:it_lead",
+        f"/requests/{request.pk}",
+    ]:
+        assert page.goto(address).ok, address
+        extra = page.evaluate(
+            "document.documentElement.scrollWidth - innerWidth"
+        )
+        assert extra <= 0, address
+
+
+def test_asking_with_the_keyboard_alone(studio, visit):
+    page = visit("ama")
+    page.goto("/requests/new")
+    page.get_by_label("What is it for?").focus()
+    page.keyboard.type("Stage lights")
+    page.keyboard.press("Tab")
+    page.keyboard.type("Brightwell Hire")
+    page.keyboard.press("Tab")
+    page.keyboard.type("Equipment")
+    page.keyboard.press("Tab")
+    page.keyboard.type("7800")
+    page.keyboard.press("Tab")
+    # The same whether the computer writes the day or month first.
+    page.keyboard.type(f"1111{soon().year + 1}")
+    for _ in range(6):
+        if page.evaluate("document.activeElement.name") == "reason":
+            break
+        page.keyboard.press("Tab")
+    page.keyboard.type("The hall has none.")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("status")).to_have_text("NS-0001 was sent.")
+
+
+def test_the_route_follows_what_is_typed(studio, visit):
+    page = visit("ama")
+    page.goto("/requests/new")
+    route = page.locator("#route .route li")
+    expect(route).to_have_count(2)
+    amount = page.get_by_label("Amount in cedis")
+    amount.fill("7800")
+    expect(route).to_have_count(4)
+    page.get_by_label("Type").select_option("Software")
+    expect(route).to_have_count(5)
+    expect(page.locator("#route")).to_contain_text("IT lead: software")
+    amount.fill("20")
+    expect(route).to_have_count(3)
+    expect(amount).to_be_focused()
+
+
+def test_a_question_a_change_and_a_deputy(studio, visit):
+    request = sent(studio.ama)
+    today = timezone.localdate().isoformat()
+
+    manager = visit("manager", "phone")
+    manager.goto(f"/requests/{request.pk}")
+    manager.get_by_label("Reason or question").fill("Why so many?")
+    manager.get_by_role("button", name="Ask a question").click()
+    expect(manager.locator(".route")).to_contain_text("Waiting for a reply")
+    manager.get_by_role("link", name="Away").click()
+    manager.get_by_label("Who can answer?").select_option(
+        label="Esi of Studio, Tester"
+    )
+    manager.get_by_label("First day").fill(today)
+    manager.get_by_label("Last day").fill(today)
+    manager.get_by_role("button", name="Name deputy").click()
+    expect(manager.get_by_role("status")).to_contain_text("Esi of Studio")
+
+    ama = visit("ama", "phone")
+    ama.get_by_role("link", name="Cable covers").click()
+    ama.get_by_label("Your reply").fill("One for each door.")
+    ama.get_by_role("button", name="Send reply").click()
+    expect(ama.get_by_role("status")).to_have_text("Your reply was sent.")
+    ama.get_by_role("link", name="Change request").click()
+    ama.get_by_label("Amount in cedis").fill("380")
+    ama.get_by_role("button", name="Send changes").click()
+    expect(ama.locator(".history")).to_contain_text("380.00")
+
+    esi = visit("esi", "phone")
+    esi.get_by_role("link", name="To decide 1").click()
+    expect(esi.locator(".alert")).to_contain_text("who is away")
+    esi.get_by_role("link", name="Cable covers").click()
+    esi.get_by_role("button", name="Approve").click()
+
+    ama.reload()
+    expect(ama.locator(".status")).to_have_text("Approved")
+    expect(ama.locator(".route")).to_contain_text(
+        "Esi of Studio, for Manager of Studio"
+    )
+    assert problems(studio.company) == []
+
+
+def test_two_requests_compete_for_one_budget(studio, visit):
+    director = visit("director")
+    director.goto("/budgets")
+    quarter = Quarter.of(soon())
+    director.goto(f"/budgets/{studio.department.pk}/{quarter.key}")
+    director.get_by_label("Budget in cedis").fill("700")
+    director.get_by_label("Why is it changing?").fill("A smaller quarter.")
+    director.get_by_role("button", name="Save budget").click()
+    expect(director.locator(".total")).to_contain_text("700.00")
+    sent(studio.ama, title="Cable covers")
+    sent(studio.esi, title="Work gloves")
+
+    manager = visit("manager", "phone")
+    for title, message in [
+        ("Cable covers", "You approved NS-0001."),
+        ("Work gloves", "the finance director must agree too"),
+    ]:
+        manager.goto("/to-decide")
+        manager.get_by_role("link", name=title).click()
+        manager.get_by_role("button", name="Approve").click()
+        expect(manager.get_by_role("status")).to_contain_text(message)
+
+    director.goto("/to-decide")
+    director.get_by_role("link", name="Work gloves").click()
+    director.get_by_role("button", name="Approve").click()
+    expect(director.get_by_role("alert")).to_contain_text("reason")
+    director.get_by_label("Reason or question").fill("Safety comes first.")
+    director.get_by_role("button", name="Approve").click()
+    expect(director.get_by_role("status")).to_contain_text("You approved")
+    director.goto(f"/budgets/{studio.department.pk}/{quarter.key}")
+    expect(director.locator(".slip")).to_contain_text("over a budget of")
+    assert problems(studio.company) == []
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_demo_from_start_to_finish(
+    saved, chrome, live_server, settings, size
+):
+    """One visitor plays three people, without any password."""
+    settings.DEMO = True
+    settings.LOGIN_URL = "demo"
+    width, height = SIZES[size]
+    context = chrome.new_context(
+        base_url=live_server.url,
+        viewport={"width": width, "height": height},
+    )
+    page = context.new_page()
+    page.set_default_timeout(PATIENCE)
+
+    def fits():
+        extra = page.evaluate(
+            "document.documentElement.scrollWidth - innerWidth"
+        )
+        assert extra <= 0, page.url
+
+    try:
+        page.goto("/")
+        fits()
+        page.get_by_role("button", name="Try the demo").click()
+        page.get_by_role("link", name="Stage lights").click()
+        fits()
+        page.get_by_role("button", name="Continue as Maame Ofori").click()
+        page.get_by_role("button", name="Approve").click()
+        expect(page.get_by_role("status")).to_contain_text("You approved")
+        page.get_by_role("link", name="Sound desk").click()
+        page.get_by_role("button", name="Approve").click()
+        expect(page.get_by_role("status")).to_contain_text(
+            "the finance director must agree too"
+        )
+        chooser = page.get_by_label("You are")
+        name = "Efua Sarpong, Finance director (1 to do)"
+        chooser.select_option(label=name)
+        page.get_by_role("button", name="Switch").click()
+        page.get_by_role("link", name="Sound desk").click()
+        fits()
+        page.get_by_label("Reason or question").fill("The band needs it.")
+        page.get_by_role("button", name="Approve").click()
+        expect(page.get_by_role("status")).to_contain_text("You approved")
+        page.get_by_role("button", name="Leave demo").click()
+        expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
+    finally:
+        context.close()

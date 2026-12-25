@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}My requests{% endblock %}
+{% block main %}
+<div class="heading">
+  <h1>My requests</h1>
+  <a class="button" href="{% url 'new' %}">New request</a>
+</div>
+{% if tabs.0.2 %}
+<nav class="tabs" aria-label="Show">
+  {% for value, label, count in tabs %}{% if count or value == wanted %}
+  <a href="{% url 'requests' %}{% if value %}?show={{ value }}{% endif %}"{% if value == wanted %} aria-current="page"{% endif %}>{{ label }} <span>{{ count }}</span></a>
+  {% endif %}{% endfor %}
+</nav>
+{% endif %}
+{% if requests %}
+<ul class="rows">
+  {% for item in requests %}
+  <li>
+    <div class="what">
+      <a href="{% url 'request' item.pk %}">{{ item.title }}</a>
+      <p>{{ item.reference }}{% if item.supplier %}, {{ item.supplier }}{% endif %}</p>
+      {% if item.pk in to_answer %}<p class="alert">Someone asked you a question</p>{% endif %}
+    </div>
+    <p class="amount">{{ item.amount_pesewas|cedis }}</p>
+    {% include "spending/status.html" with status=item.shown_status label=item.shown_label %}
+  </li>
+  {% endfor %}
+</ul>
+{% elif wanted %}
+<p class="empty">No requests with this status.</p>
+{% else %}
+<div class="empty">
+  <h2>Nothing here yet</h2>
+  <p>Before you spend company money, ask for it here. You will see who needs to agree before you send it.</p>
+</div>
+{% endif %}
+{% endblock %}

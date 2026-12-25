@@ -1,0 +1,37 @@
+from django.contrib.auth.views import LogoutView
+from django.urls import path
+
+from demo import views as demo
+from people import views as people
+from spending import budget_views, views
+
+urlpatterns = [
+    path("", views.my_requests, name="requests"),
+    path("to-decide", views.to_decide, name="to-decide"),
+    path("rules", views.rules, name="rules"),
+    path("budgets", budget_views.budgets, name="budgets"),
+    path(
+        "budgets/<int:key>/<str:quarter>", budget_views.budget, name="budget"
+    ),
+    path("away", people.away, name="away"),
+    path("away/<int:key>/cancel", people.cancel_deputy, name="cancel-deputy"),
+    path("people", people.people, name="people"),
+    path("people/<int:key>", people.person, name="person"),
+    path("posts/<str:post>", people.appoint, name="appoint"),
+    path("requests/new", views.new, name="new"),
+    path("requests/route", views.route, name="route"),
+    path("requests/<uuid:key>", views.detail, name="request"),
+    path("requests/<uuid:key>/edit", views.edit, name="edit"),
+    path("requests/<uuid:key>/withdraw", views.withdraw, name="withdraw"),
+    path("requests/<uuid:key>/delete", views.delete, name="delete"),
+    path("requests/<uuid:key>/decide", views.decide, name="decide"),
+    path("requests/<uuid:key>/ask", views.ask, name="ask"),
+    path("requests/<uuid:key>/reply", views.reply, name="reply"),
+    path("sign-in", people.sign_in, name="sign-in"),
+    path("demo", demo.welcome, name="demo"),
+    path("demo/begin", demo.begin, name="demo-begin"),
+    path("demo/switch", demo.switch, name="demo-switch"),
+    path("demo/leave", demo.leave, name="demo-leave"),
+    path("healthz", demo.health, name="health"),
+    path("sign-out", LogoutView.as_view(), name="sign-out"),
+]

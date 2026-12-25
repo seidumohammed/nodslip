@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'people' %}">Back to people</a></p>
+<h1>{{ person.name }}</h1>
+<section class="slip">
+  <dl>
+    <div><dt>Job</dt><dd>{{ person.job_title }}, {{ person.department.name }}</dd></div>
+    <div><dt>Manager</dt><dd>{{ person.manager.name|default:"Nobody" }}{% if person.manager %}. <a href="{% url 'appoint' manager_post %}">Change manager</a>{% endif %}</dd></div>
+    <div><dt>Holds</dt><dd>{{ held|join:", "|default:"No roles" }}</dd></div>
+  </dl>
+  <h2>Name a deputy for {{ person.name }}</h2>
+  {% include "people/periods.html" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" with form=deputy_form %}
+    <div class="fields">{% for field in deputy_form %}{% include "field.html" %}{% endfor %}</div>
+    <div class="actions"><button class="button quiet" name="deputise" value="1">Name deputy</button></div>
+  </form>
+  <h2>{{ person.name }} has left</h2>
+  <p>They are signed out at once and cannot sign in again. Past decisions stay as they are.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" with form=leave_form %}
+    {% for field in leave_form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button danger" name="leave" value="1">Switch off account</button></div>
+  </form>
+</section>
+{% endblock %}
