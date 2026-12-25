@@ -450,3 +450,16 @@ def test_changing_the_rules_and_moving(studio, visit, size, scripts):
     ama = visit("ama", size, java_script_enabled=scripts)
     expect(ama.get_by_text("The hall is booked.")).to_be_visible()
     assert problems(studio.company) == []
+
+
+def test_typing_before_the_script_has_loaded_is_not_missed(studio, visit):
+    admin = visit("admin")
+    held = []
+    admin.route("**/htmx.min.js", held.append)
+    admin.goto("/rules/change", wait_until="commit")
+    head = admin.get_by_role("group", name="Rule 2", exact=True)
+    head.get_by_label("Above").fill("1,000")
+    preview = admin.locator("#preview")
+    expect(preview).to_contain_text("Nothing is different")
+    held[0].continue_()
+    expect(preview).to_contain_text("Changed: Department head")

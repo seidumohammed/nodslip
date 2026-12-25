@@ -17,7 +17,7 @@
   <datalist id="suppliers">{% for supplier in suppliers %}<option value="{{ supplier.name }}">{% endfor %}</datalist>
   <h2>Who needs to agree</h2>
   <div id="route" aria-live="polite" hx-post="{% url 'route' %}" hx-sync="this:replace"
-    hx-trigger="input delay:400ms from:#id_amount_pesewas, input delay:400ms from:#id_supplier, change from:#id_category, change from:#id_needed_on">
+    hx-trigger="load, input delay:400ms from:#id_amount_pesewas, input delay:400ms from:#id_supplier, change from:#id_category, change from:#id_needed_on">
     {% include "spending/planned_route.html" %}
   </div>
   <noscript><button class="button quiet" name="check" value="1">Check who needs to agree</button></noscript>

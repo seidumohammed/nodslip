@@ -32,7 +32,7 @@
   {% include "field.html" with field=form.two_people_above %}
   <h2>What this means</h2>
   <div id="preview" aria-live="polite" hx-post="{% url 'change-preview' %}" hx-sync="this:replace"
-    hx-trigger="input delay:400ms from:closest form">
+    hx-trigger="load, input delay:400ms from:closest form">
     {% include "rules/what_changes.html" %}
   </div>
   <div class="actions"><button class="button" name="check" value="1">Check the rules</button></div>
