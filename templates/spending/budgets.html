@@ -2,7 +2,13 @@
 {% load nodslip %}
 {% block title %}Budgets{% endblock %}
 {% block main %}
-<h1>Budgets</h1>
+<div class="heading">
+  <h1>Budgets</h1>
+  {% if to_set %}<a class="button" href="{% url 'set-budgets' quarter.key %}">Set budgets</a>{% endif %}
+</div>
+{% if nobody_sets %}
+<p class="notice warning">Nobody can set budgets yet, because the company has no finance director.{% if user.is_admin %} <a href="{% url 'appoint' 'role:finance_director' %}">Choose one</a>{% endif %}</p>
+{% endif %}
 <nav class="quarters" aria-label="Quarter">
   <a href="?quarter={{ quarter.previous.key }}">Earlier</a>
   <strong>{{ quarter }}</strong>

@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 from people.directory import Directory
 from people.models import COMPANY_ROLES, Department, Person, Role
 from rules.services import current_rules
+from rules.setup import progress
 
 from . import services
 from .budgets import holding, room_for
@@ -82,16 +83,23 @@ def my_requests(request):
     tabs = [("", "All", counts["all"])] + [
         (value, label, counts[value]) for value, (label, _) in kinds.items()
     ]
+    # Without rules nothing can be sent, so only drafts leave a doubt.
+    setting_up = (
+        counts["all"] == counts[Status.DRAFT]
+        and current_rules(request.user.company_id) is None
+    )
     return render(
         request,
         "spending/list.html",
         {
+            "setup": progress(request.user.company_id)
+            if setting_up and request.user.is_admin
+            else None,
             "requests": shown.select_related("supplier")[:PER_PAGE],
             "tabs": tabs,
             "to_answer": my_questions(request),
             "wanted": wanted if wanted in kinds else "",
-            "setting_up": not counts["all"]
-            and current_rules(request.user.company_id) is None,
+            "setting_up": setting_up,
         },
     )
 

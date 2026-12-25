@@ -29,6 +29,9 @@
   </dl>
 </section>
 {% else %}
-<p class="empty">Your company has no approval rules yet.</p>
+<div class="empty">
+  <p>Your company has no approval rules yet.</p>
+  {% if user.is_admin %}<p class="below"><a href="{% url 'start-rules' %}">Start the rules</a></p>{% endif %}
+</div>
 {% endif %}
 {% endblock %}

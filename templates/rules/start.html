@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Start the rules{% endblock %}
+{% block scripts %}<script src="{% static 'htmx.min.js' %}" defer></script>{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'requests' %}">Back to setting up</a></p>
+<h1>Start the approval rules</h1>
+<form class="slip" method="post" novalidate>
+  {% csrf_token %}
+  <p>These limits decide who must agree to each request. They are a suggestion, so change them to suit your company.</p>
+  {% include "form_errors.html" %}
+  {% for field in form %}{% include "field.html" %}{% endfor %}
+  <h2>What this means</h2>
+  <div id="preview" aria-live="polite" hx-post="{% url 'rules-preview' %}" hx-sync="this:replace"
+    hx-trigger="load, input delay:400ms from:closest form">
+    {% include "rules/preview.html" %}
+  </div>
+  <noscript><button class="button quiet" name="check" value="1">Show what this means</button></noscript>
+  <p>Once the rules have started, you can no longer give a role to yourself. Another administrator can. The limits cannot be changed yet either: the page for that comes later.</p>
+  <div class="actions"><button class="button">Start the rules</button></div>
+</form>
+{% endblock %}

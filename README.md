@@ -4,7 +4,7 @@ Staff ask to spend company money, the right people decide, and everything is rec
 
 **Live demo:** https://nodslip.onrender.com (no account needed; the free server may need a minute to wake up)
 
-Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any company can join, and its first three steps, company sign-up, inviting staff and managing accounts, work on a local copy. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any company can join, and its first four steps, company sign-up, inviting staff, managing accounts, and setting budgets and first rules, work on a local copy. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 
@@ -25,11 +25,12 @@ Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any 
 - The last approval promises the money. If too little is left, the finance director must also agree, with a reason
 - Approvals that run out after 60 days and give their money back
 - Pages for an administrator: who holds each role, who has left, and which requests are stuck
+- A new company sees the steps that are left, sets all its budgets on one page, and starts its own approval rules after a preview
 - A public demo without passwords: each visitor gets a private copy of the made-up company for two hours and can switch between its people
 - A history that the website's own database user cannot change
 - A command that finds damage to the history
 
-There is no page for editing rules yet. That is stage 6. Recording what was really bought comes in stage 7. Until then, "promised" means approved.
+There is no page for editing rules yet. That is stage 7. Recording what was really bought comes in stage 8. Until then, "promised" means approved.
 
 ## Design decisions
 
@@ -60,6 +61,8 @@ There is no page for editing rules yet. That is stage 6. Recording what was real
 | When all copies are in use, visitors share one to look at | A busy day never ends in an error page |
 | A request keeps its rule version and its route | Publishing new rules does not change what is already waiting |
 | Rules are data, checked before they are published | A set of rules that leaves some amount without an approver is refused |
+| Before a company starts its rules, the app tries them on every person | Nobody can agree to their own request, so in a small company someone may have nobody to ask. It is better to see that first |
+| Starting the rules and giving out roles take the same lock | An administrator may hold roles only until the rules start, and two clicks at the same moment cannot get round that |
 | Purchases from one supplier within 30 days are added up | One large purchase cannot be split into small ones |
 | HTMX asks the server for the route | The rules exist in one place, not again in the browser |
 | A request gets its number when it is sent | Deleted drafts leave no gaps |

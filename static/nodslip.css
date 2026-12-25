@@ -175,6 +175,14 @@ main.medium > p + h1 { margin-top: .75rem; }
 .below { margin-top: .75rem; }
 .slip > p + p, .slip > p + form { margin-top: .75rem; }
 .slip > p + .field { margin-top: 1.25rem; }
+.field.tick { flex-direction: row-reverse; justify-content: flex-end; gap: .7rem; }
+.tick label { font-weight: 400; margin: 0; }
+.tick input:not([type=hidden]) { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; margin: .15rem 0 0; accent-color: var(--plum); }
+.notice.warning { background: var(--amber-soft); color: var(--amber); }
+table ~ .notice { margin-top: 1.25rem; }
+.notice .plain + p { margin-top: .6rem; }
+.setup { background: #fff; border-radius: 6px; padding: 1.5rem; margin-bottom: 1.5rem; }
+.setup h2 { margin: 0 0 1.25rem; font-size: 1.25rem; }
 input.hidden { width: 1px; min-height: 0; padding: 0; border: 0; }
 [hidden] { display: none !important; }
 .rows.plain-rows li { grid-template-columns: 1fr auto; }

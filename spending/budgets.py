@@ -190,6 +190,14 @@ def sets_budgets(person):
     ).exists()
 
 
+def has_finance_director(company_id):
+    return RoleHolder.objects.filter(
+        company_id=company_id,
+        role=Role.FINANCE_DIRECTOR,
+        person__is_active=True,
+    ).exists()
+
+
 def departments_shown_to(person):
     """Finance and the chief executive see all, others their own."""
     everything = Department.objects.filter(company_id=person.company_id)
@@ -252,6 +260,16 @@ def set_budget(actor, department, quarter, pesewas, reason="", at=None):
         actor, "budget set", budget_facts(budget) | {"reason": reason}, now
     )
     return budget
+
+
+@transaction.atomic
+def set_budgets(actor, quarter, amounts, at=None):
+    """Set the budgets of several departments, or none of them."""
+    for department, pesewas in amounts.items():
+        try:
+            set_budget(actor, department, quarter, pesewas, at=at)
+        except BudgetError as error:
+            raise BudgetError(f"{department}: {error}") from error
 
 
 def budget_facts(budget):

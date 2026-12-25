@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Set budgets{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'budgets' %}?quarter={{ quarter.key }}">Back to budgets</a></p>
+<h1>Budgets for {{ quarter }}</h1>
+<form class="slip" method="post" novalidate>
+  {% csrf_token %}
+  <p>{% if copied %}The amounts are those of the quarter before. Change what you need.{% else %}What may each department spend, in cedis (GH₵)?{% endif %} Leave one empty to set it later.</p>
+  {% include "form_errors.html" %}
+  {% for field in form %}{% include "field.html" %}{% endfor %}
+  <div class="actions"><button class="button">Save budgets</button></div>
+</form>
+{% endblock %}

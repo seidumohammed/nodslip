@@ -81,6 +81,36 @@ class BudgetForm(forms.Form):
             del self.fields["reason"]
 
 
+class BudgetsForm(forms.Form):
+    """One amount for each department that has no budget yet."""
+
+    use_required_attribute = False
+
+    def __init__(self, rooms, before, *args, **kwargs):
+        super().__init__(*args, label_suffix="", **kwargs)
+        self.departments = {
+            f"department-{room.department.pk}": room.department
+            for room in rooms
+        }
+        for name, department in self.departments.items():
+            self.fields[name] = AmountField(
+                label=department.name,
+                required=False,
+                initial=before.get(department.pk),
+            )
+
+    def clean(self):
+        if not self.errors and not self.amounts():
+            raise forms.ValidationError("Fill in at least one amount.")
+
+    def amounts(self):
+        return {
+            department: self.cleaned_data[name]
+            for name, department in self.departments.items()
+            if self.cleaned_data.get(name)
+        }
+
+
 class DecisionForm(forms.Form):
     outcome = forms.ChoiceField(
         choices=[("approved", "Approve"), ("refused", "Refuse")]

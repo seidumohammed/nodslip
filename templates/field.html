@@ -1,4 +1,4 @@
-<div class="field field-{{ field.name }}{% if field.errors %} wrong{% endif %}">
+<div class="field field-{{ field.name }}{% if field.errors %} wrong{% endif %}{% if field.widget_type == "checkbox" %} tick{% endif %}">
   {{ field.label_tag }}
   {% if field.help_text %}<p class="hint" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</p>{% endif %}
   {% if field.errors %}<p class="problem" id="{{ field.id_for_label }}_error">{{ field.errors.0 }}</p>{% endif %}

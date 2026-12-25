@@ -1,0 +1,13 @@
+<section class="setup">
+  <h2>{{ user.company }} is almost ready</h2>
+  <ol class="route">
+    <li class="{% if setup.colleagues %}done{% else %}later{% endif %}"><strong><a href="{% url 'invite' %}">Invite your colleagues</a></strong>
+      <span>{% if setup.colleagues %}{{ setup.colleagues }} colleague{{ setup.colleagues|pluralize }} joined.{% else %}Nobody can agree to their own request, so you need at least one.{% endif %}</span></li>
+    <li class="{% if setup.empty %}later{% else %}done{% endif %}"><strong><a href="{% url 'people' %}">Choose who holds each role</a></strong>
+      <span>{% if setup.empty %}Still empty: {{ setup.empty|join:", " }}. One person can hold several, and until the rules start that can be you.{% else %}Every role is filled.{% endif %}</span></li>
+    <li class="{% if setup.without_budget %}later{% else %}done{% endif %}"><strong><a href="{% url 'budgets' %}">Set the budgets</a></strong>
+      <span>{% if not setup.without_budget %}Every department has one for this quarter.{% elif setup.director %}{{ setup.director.name }}, the finance director, does this. It can wait, but until then the finance director must agree to every request.{% else %}The finance director does this, so choose one first.{% endif %}</span></li>
+    <li class="later"><strong><a href="{% url 'start-rules' %}">Start the approval rules</a></strong>
+      <span>After this, requests can be sent.</span></li>
+  </ol>
+</section>

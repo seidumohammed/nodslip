@@ -5,13 +5,21 @@ from demo import views as demo
 from people import account_views as account
 from people import staff_views as staff
 from people import views as people
+from rules import views as first_rules
 from spending import budget_views, views
 
 urlpatterns = [
     path("", views.my_requests, name="requests"),
     path("to-decide", views.to_decide, name="to-decide"),
     path("rules", views.rules, name="rules"),
+    path("rules/start", first_rules.start, name="start-rules"),
+    path("rules/preview", first_rules.preview, name="rules-preview"),
     path("budgets", budget_views.budgets, name="budgets"),
+    path(
+        "budgets/new/<str:quarter>",
+        budget_views.set_many,
+        name="set-budgets",
+    ),
     path(
         "budgets/<int:key>/<str:quarter>", budget_views.budget, name="budget"
     ),

@@ -14,6 +14,7 @@ from spending.audit import problems
 from spending.budgets import Quarter
 
 from .conftest import BOTH, PASSWORD, make_company, sent, signed_in, soon
+from .test_setup import founded, holds_everything, joined
 
 pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
 
@@ -351,7 +352,7 @@ def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
         page.get_by_role("button", name="Create company").click()
         expect(page.get_by_role("status")).to_contain_text("was created")
         assert page.evaluate(extra) <= 0
-        page.get_by_role("link", name="Invite someone").click()
+        page.get_by_role("link", name="Invite your colleagues").click()
         page.get_by_label("Name", exact=True).fill("Kojo Badu")
         page.get_by_label("Email").fill("kojo@lantern.test")
         page.get_by_label("Job title").fill("Driver")
@@ -381,5 +382,62 @@ def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
         page.get_by_label("New password again").fill("ten red buckets")
         page.get_by_role("button", name="Change password").click()
         expect(page.get_by_role("status")).to_contain_text("was changed")
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_starting_the_rules_of_a_new_company(saved, chrome, live_server, size):
+    """From the steps to a first request, with JavaScript running."""
+    adwoa = founded()
+    holds_everything(adwoa, adwoa)
+    kojo = joined(adwoa, "Kojo Badu", adwoa)
+    width, height = SIZES[size]
+    context = chrome.new_context(
+        base_url=live_server.url,
+        viewport={"width": width, "height": height},
+    )
+    page = context.new_page()
+    page.set_default_timeout(PATIENCE)
+    extra = "document.documentElement.scrollWidth - innerWidth"
+
+    def sign_in(person):
+        page.goto("/sign-in")
+        page.get_by_label("Email").fill(person.email)
+        page.get_by_label("Password").fill(PASSWORD)
+        page.get_by_role("button", name="Sign in").click()
+
+    try:
+        sign_in(adwoa)
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("link", name="Set the budgets").click()
+        page.get_by_role("link", name="Set budgets").click()
+        page.get_by_label("Office").fill("9,000")
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("button", name="Save budgets").click()
+        expect(page.get_by_role("status")).to_contain_text("saved for Office")
+        page.get_by_role("link", name="My requests").click()
+        page.get_by_role("link", name="Start the approval rules").click()
+        preview = page.locator("#preview")
+        expect(preview).to_contain_text("Kojo Badu cannot ask for more")
+        page.get_by_label("Small, in cedis").fill("321")
+        expect(preview).to_contain_text("321")
+        page.get_by_label("two different people").uncheck()
+        expect(preview).not_to_contain_text("Kojo Badu")
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("button", name="Start the rules").click()
+        expect(page.get_by_role("status")).to_contain_text("have started")
+        page.get_by_role("button", name="Sign out").click()
+        expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+        sign_in(kojo)
+        page.get_by_role("link", name="New request").click()
+        page.get_by_label("What is it for?").fill("Shelves")
+        page.get_by_label("Supplier").fill("Oakline")
+        page.get_by_label("Type").select_option("Equipment")
+        page.get_by_label("Amount").fill("300")
+        page.get_by_label("Needed by").fill(soon().isoformat())
+        page.get_by_label("Why is it needed?").fill("To store things.")
+        page.get_by_role("button", name="Send request").click()
+        expect(page.get_by_role("status")).to_contain_text("was sent")
     finally:
         context.close()

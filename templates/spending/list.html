@@ -6,6 +6,7 @@
   <h1>My requests</h1>
   <a class="button" href="{% url 'new' %}">New request</a>
 </div>
+{% if setup %}{% include "rules/setup.html" %}{% endif %}
 {% if tabs.0.2 %}
 <nav class="tabs" aria-label="Show">
   {% for value, label, count in tabs %}{% if count or value == wanted %}
@@ -29,15 +30,11 @@
 </ul>
 {% elif wanted %}
 <p class="empty">No requests with this status.</p>
+{% elif setup %}
 {% elif setting_up %}
 <div class="empty">
   <h2>{{ user.company }} is almost ready</h2>
-  {% if user.is_admin %}
-  <p>Nobody can ask for money yet, because the company has no approval rules. First, invite your colleagues and choose who holds each role. Until the company has rules, you can also give roles to yourself.</p>
-  <p><a href="{% url 'invite' %}">Invite someone</a> or <a href="{% url 'people' %}">see the roles to fill</a></p>
-  {% else %}
   <p>Your administrator is still choosing who agrees to spending. You can already save a draft.</p>
-  {% endif %}
 </div>
 {% else %}
 <div class="empty">

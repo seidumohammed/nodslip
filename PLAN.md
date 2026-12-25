@@ -179,7 +179,7 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 | 1. Join | Create a company, with an email and password | Built |
 | 2. Staff | Departments, invitations by link, choosing who approves | Built |
 | 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | Built |
-| 4. Budgets and rules | A company sets its own budgets and starts its own rules | |
+| 4. Budgets and rules | A company sets its own budgets and starts its own rules | Built |
 | 5. Switch over | The demo is removed, and sign-up opens on the live site | |
 
 - The live site stays a demo until step 5. Before that a new company could not finish setting up.
@@ -188,6 +188,9 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - At most 20 companies can join in an hour, against automatic sign-ups.
 - Until a company publishes its first rules, its administrator may give roles to themselves. A small company may have nobody else, and nothing can be approved yet. After that it takes a second administrator. Every appointment is in the history.
 - An administrator could still invite a made-up colleague and make them the second administrator. The app cannot know who is real, but the history shows each step.
+- A new company chooses three limits and three extra checks. The shape of the rules stays the same, so every amount always has someone to ask. The full rule editor comes in stage 7, and until then the limits cannot be changed.
+- Before the rules start, the app shows who could not ask for what. In a company of two, the owner has nobody to ask. The company may start anyway, except when nobody at all could ask.
+- A role that falls empty later stops requests that need it. They are shown as stuck.
 - Nobody can approve their own request, whatever roles they hold. A company needs at least two people.
 - An administrator makes a link for someone who forgot their password. It works once, for one day, and the history records it. An administrator could use such a link themselves, so the owner's old password stops working and they notice. Sending email will solve this. Until then, an only administrator who forgets their password is locked out.
 - Closing a company deletes everything, including the approval history. So it takes 14 days, everyone sees a message, and any administrator or holder of a company role can stop it. The database refuses a shorter notice. Someone who is alone in a company can delete it at once.
