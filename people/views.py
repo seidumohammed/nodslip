@@ -2,8 +2,10 @@
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.views import LoginView
+from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -12,9 +14,17 @@ from django.views.decorators.http import require_GET, require_POST
 from spending.context import my_board
 
 from . import services
-from .forms import AppointForm, DeputyForm, LeaveForm, SignInForm
+from .forms import (
+    AppointForm,
+    DeputyForm,
+    LeaveForm,
+    SignInForm,
+    SignUpForm,
+)
 from .models import Deputy, Person
-from .services import PeopleError
+from .services import EmailTakenError, PeopleError
+
+COMPANIES_PER_HOUR = 20  # For the whole site, against automatic sign-ups.
 
 
 @login_not_required
@@ -27,6 +37,83 @@ def sign_in(request):
         authentication_form=SignInForm,
         redirect_authenticated_user=True,
     )(request)
+
+
+@login_not_required
+def sign_up(request):
+    """Anyone can create a company, and then looks after it."""
+    if settings.DEMO:
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect("requests")
+    form = SignUpForm(posted(request))
+    if form.is_valid():
+        answer = create_company(request, form)
+        if answer:
+            return answer
+    return render(
+        request,
+        "sign_up.html",
+        {"form": form},
+        status=422 if form.errors else 200,
+    )
+
+
+def create_company(request, form):
+    """Sign the founder in, or add the problem to the form."""
+    typed = form.cleaned_data
+    if Person.objects.filter(email=typed["email"]).exists():
+        return already_here(request, form)
+    if too_many_companies():
+        form.add_error(
+            None, "Many companies joined in the last hour. Try again later."
+        )
+        return None
+    try:
+        founder = services.start_company(
+            name=typed["company"],
+            department=typed["department"],
+            email=typed["email"],
+            password=typed["password"],
+            person=typed["person"],
+            job_title=typed["job_title"],
+        )
+    except EmailTakenError:
+        return already_here(request, form)
+    login(request, founder)
+    messages.success(request, f"{founder.company} was created.")
+    return redirect("requests")
+
+
+def already_here(request, form):
+    """The email is in use. Often the button was pressed twice.
+
+    With the right password they are signed in. The check is the one on
+    the sign-in page, so guessing is slowed down here as well.
+    """
+    typed = form.cleaned_data
+    account = SignInForm(
+        request, {"username": typed["email"], "password": typed["password"]}
+    )
+    if not account.is_valid():
+        form.add_error(
+            "email", "This email already has an account. Sign in instead."
+        )
+        return None
+    person = account.get_user()
+    login(request, person)
+    if person.company.name != typed["company"]:
+        messages.success(
+            request,
+            "You already had an account, so you were signed in."
+            " No new company was created.",
+        )
+    return redirect("requests")
+
+
+def too_many_companies():
+    cache.add("companies", 0, 60 * 60)
+    return cache.incr("companies") > COMPANIES_PER_HOUR
 
 
 def posted(request):

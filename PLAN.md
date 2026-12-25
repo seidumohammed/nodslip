@@ -1,10 +1,10 @@
 # Nodslip: company spend approvals
 
-Status: stages 1 to 5 of 8 are built. Stage 5 is built and online at https://nodslip.onrender.com. [README.md](README.md) says how to run it.
+Status: stages 1 to 5 of 9 are built, and stage 6 is in progress. Stage 5 is built and online at https://nodslip.onrender.com. [README.md](README.md) says how to run it.
 
 Nodslip is where staff ask to spend company money. The company's rules decide who must agree, based on the amount, the department, the type of purchase and what is left in the budget. Every step is recorded and cannot be quietly changed later.
 
-It is an internal tool for one company at a time. The company in the demo is made up and no real money moves.
+Any company can sign up, and each one sees only its own people and requests. No real money moves through it.
 
 ## Who uses it
 
@@ -150,9 +150,10 @@ Each stage ends with passing tests, a browser check at desktop and phone size, a
 | 3. People | Approver inbox, questions, revisions, own-request checks, deputies, leavers, late answers | Workflow states, permissions that depend on the request |
 | 4. Budgets | Quarterly budgets, holding money, over-budget step, competing approvals test | Transactions, row locks, concurrency testing |
 | 5. Go live | Private demo company for each visitor, switching between people, first live version | Deployment, safe public access |
-| 6. Changing the rules | Rule editor, compare versions, try new rules on past requests, publish, move waiting requests | Versioning, safe change |
-| 7. After the yes | Purchases, receipts, leftover money, reminder emails, spending reports, CSV files | File handling, SQL reporting |
-| 8. Finish | Auditor pages, record check, accessibility, security and speed checks, case study | Running a finished product |
+| 6. Real companies | Company sign-up, invitations, accounts and passwords, own budgets and rules, then the demo is removed | Accounts, security, data protection |
+| 7. Changing the rules | Rule editor, compare versions, try new rules on past requests, publish, move waiting requests | Versioning, safe change |
+| 8. After the yes | Purchases, receipts, leftover money, reminder emails, spending reports, CSV files | File handling, SQL reporting |
+| 9. Finish | Auditor pages, record check, accessibility, security and speed checks, case study | Running a finished product |
 
 The app goes live after stage 5, when the main story works from start to finish.
 
@@ -169,7 +170,25 @@ The app goes live after stage 5, when the main story works from start to finish.
 - Every main task works by keyboard, and without JavaScript.
 - Dates and working days use Accra time. Monday to Friday are working days, and public holidays are not counted.
 
-## Public demo
+## Real companies
+
+Decided on 25 December 2026: Nodslip becomes a real product that anyone can join, and the demo goes away.
+
+| Step | What gets built | State |
+|---|---|---|
+| 1. Join | Create a company, with an email and password | Built |
+| 2. Staff | Departments, invitations by link, choosing who approves | |
+| 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | |
+| 4. Budgets and rules | A company sets its own budgets and starts its own rules | |
+| 5. Switch over | The demo is removed, and sign-up opens on the live site | |
+
+- The live site stays a demo until step 5. Before that a new company could not finish setting up.
+- Emails are not confirmed, because no email is sent yet. Someone could sign up with an address that is not theirs. This must be solved before companies rely on it.
+- Sign-up says when an email already has an account. A site that can send email can hide this, and this one cannot yet.
+- At most 20 companies can join in an hour, against automatic sign-ups.
+- The person who creates a company cannot give themselves power to approve. Step 2 must decide how a small company, where that person is also the chief executive, works.
+
+## Public demo, until step 5
 
 Approving is the interesting part, so a view-only demo would hide it.
 
@@ -179,7 +198,7 @@ Approving is the interesting part, so a view-only demo would hide it.
 - History can only be removed by a separate clean-up user, and only for demo companies.
 - The demo asks visitors not to enter personal details. Uploads are off, and sample quotes are provided.
 - No email is sent. A page shows the emails that would have gone out.
-- Registration, passwords and Django's admin site are off on the live server.
+- Registration and passwords are off while the demo is on. Django's admin site is not installed.
 
 This means every record belongs to a company, even though a normal installation has only one.
 
@@ -263,6 +282,6 @@ Paying suppliers, company cards, travel and expense claims, several currencies, 
 
 ## Sample data
 
-A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. A visitor's private copy is smaller. It has 17 requests today and grows to about 40 in stage 6, when past requests are needed to try new rules on.
+A made-up design and events company, Larkfield Studio, with about 30 staff in five departments: Design, Events, Sales, Operations and People. It has about 25 made-up suppliers, three versions of the rules and a year of about 250 requests. A visitor's private copy is smaller. It has 17 requests today and grows to about 40 in stage 7, when past requests are needed to try new rules on.
 
 The data includes the difficult cases on purpose: an approver who is away, one who has left, a request sent under old rules, two requests that compete for one budget, a split purchase and an approval that expired. All names, prices and suppliers are invented.

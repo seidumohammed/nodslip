@@ -8,7 +8,7 @@ before or clearly after someone leaves.
 
 from datetime import timedelta
 
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from history.models import ChainHead
@@ -36,6 +36,39 @@ def create_company(name):
     company = Company.objects.create(name=name)
     ChainHead.objects.create(company=company)
     return company
+
+
+class EmailTakenError(Exception):
+    """Someone already signs in with this email."""
+
+
+def start_company(name, department, email, password, person, job_title):
+    """A new company and its first administrator, or nothing at all.
+
+    It starts without rules, so nothing can be sent for approval yet.
+    The database allows each email once, so two presses of the button
+    at the same moment cannot make two companies.
+    """
+    try:
+        with transaction.atomic():
+            company = create_company(name)
+            founder = Person.objects.create_user(
+                email,
+                password,
+                company=company,
+                department=Department.objects.create(
+                    company=company, name=department
+                ),
+                name=person,
+                job_title=job_title,
+                is_admin=True,
+            )
+            record_about_company(founder, "company created", {"name": name})
+    except IntegrityError as error:
+        if Person.objects.filter(email=email.strip().lower()).exists():
+            raise EmailTakenError from error
+        raise
+    return founder
 
 
 def lock_company(company_id):

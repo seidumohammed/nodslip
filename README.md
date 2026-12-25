@@ -4,7 +4,7 @@ Staff ask to spend company money, the right people decide, and everything is rec
 
 **Live demo:** https://nodslip.onrender.com (no account needed; the free server may need a minute to wake up)
 
-This is stage 5 of 8. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+Stages 1 to 5 of 9 are finished. Stage 6 turns the demo into a product that any company can join, and its first step, company sign-up, works on a local copy. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 

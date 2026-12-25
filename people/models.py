@@ -6,7 +6,7 @@ from django.db.models.functions import Lower
 
 
 class Company(models.Model):
-    """A normal installation has one. The demo makes many copies."""
+    """Everything belongs to one, and nobody sees another's."""
 
     name = models.CharField(max_length=120)
     last_request_number = models.PositiveIntegerField(default=0)

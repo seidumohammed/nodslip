@@ -29,6 +29,16 @@
 </ul>
 {% elif wanted %}
 <p class="empty">No requests with this status.</p>
+{% elif setting_up %}
+<div class="empty">
+  <h2>{{ user.company }} is almost ready</h2>
+  {% if user.is_admin %}
+  <p>Nobody can ask for money yet, because the company has no approval rules. First, someone must hold each role that agrees to spending. Nobody can give a role to themselves.</p>
+  <p><a href="{% url 'people' %}">See the roles to fill</a></p>
+  {% else %}
+  <p>Your administrator is still choosing who agrees to spending. You can already save a draft.</p>
+  {% endif %}
+</div>
 {% else %}
 <div class="empty">
   <h2>Nothing here yet</h2>

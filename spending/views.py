@@ -90,6 +90,8 @@ def my_requests(request):
             "tabs": tabs,
             "to_answer": my_questions(request),
             "wanted": wanted if wanted in kinds else "",
+            "setting_up": not counts["all"]
+            and current_rules(request.user.company_id) is None,
         },
     )
 

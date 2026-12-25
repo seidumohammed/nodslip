@@ -10,7 +10,7 @@
     <input type="hidden" name="next" value="{{ next }}">
     {% include "form_errors.html" %}
     {% for field in form %}{% include "field.html" %}{% endfor %}
-    <div class="actions"><button class="button">Sign in</button></div>
+    <div class="actions"><button class="button">Sign in</button> <a href="{% url 'sign-up' %}">Create a company</a></div>
   </form>
 </div>
 {% endblock %}

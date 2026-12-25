@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Create a company{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  <h1>Create a company</h1>
+  <p>You will look after its people and roles. If your company already uses Nodslip, ask a colleague to add you instead.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "form_errors.html" %}
+    <div class="fields">{% for field in form %}{% include "field.html" %}{% endfor %}</div>
+    <div class="actions"><button class="button">Create company</button> <a href="{% url 'sign-in' %}">I already have an account</a></div>
+  </form>
+</div>
+{% endblock %}

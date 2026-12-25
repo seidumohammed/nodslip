@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 
@@ -64,6 +65,62 @@ class PlainForm(forms.Form):
         super().__init__(*args, label_suffix="", **kwargs)
         for field in self.fields.values():
             field.error_messages["required"] = "Fill this in."
+
+
+def words(label, longest, complete, **more):
+    """A short text. Browsers can fill in what they already know."""
+    return forms.CharField(
+        label=label,
+        max_length=longest,
+        widget=forms.TextInput(attrs={"autocomplete": complete}),
+        **more,
+    )
+
+
+def new_password(label, **more):
+    return forms.CharField(
+        label=label,
+        strip=False,
+        max_length=128,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        **more,
+    )
+
+
+class SignUpForm(PlainForm):
+    company = words("Company name", 120, "organization")
+    department = words(
+        "Your department",
+        80,
+        "off",
+        help_text="You can add the others later.",
+    )
+    person = words("Your name", 120, "name")
+    job_title = words("Your job title", 120, "organization-title")
+    email = forms.EmailField(
+        label="Email",
+        widget=forms.EmailInput(attrs={"autocomplete": "username"}),
+    )
+    password = new_password("Password", help_text="At least 10 characters.")
+    again = new_password("Password again")
+
+    def clean_email(self):
+        return self.cleaned_data["email"].lower()
+
+    def clean(self):
+        cleaned = super().clean()
+        password = cleaned.get("password")
+        if password:
+            about = Person(
+                email=cleaned.get("email", ""), name=cleaned.get("person", "")
+            )
+            try:
+                validate_password(password, about)
+            except ValidationError as error:
+                self.add_error("password", error)
+        if password and "again" in cleaned and cleaned["again"] != password:
+            self.add_error("again", "This is not the same password.")
+        return cleaned
 
 
 def day(label):

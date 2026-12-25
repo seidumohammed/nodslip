@@ -28,6 +28,7 @@ urlpatterns = [
     path("requests/<uuid:key>/ask", views.ask, name="ask"),
     path("requests/<uuid:key>/reply", views.reply, name="reply"),
     path("sign-in", people.sign_in, name="sign-in"),
+    path("sign-up", people.sign_up, name="sign-up"),
     path("demo", demo.welcome, name="demo"),
     path("demo/begin", demo.begin, name="demo-begin"),
     path("demo/switch", demo.switch, name="demo-switch"),

@@ -80,7 +80,7 @@ main.medium > h1 { margin-bottom: 1.25rem; }
 .button.quiet:hover { border-color: var(--plum); color: var(--plum-dark); }
 .link { background: none; border: 0; padding: .3rem 0; color: var(--plum); text-decoration: underline; text-underline-offset: .18em; }
 .link.danger { color: var(--red); }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.5rem; }
 .aside { margin: 1rem 0 0; text-align: right; }
 
 /* A slip of paper, torn along the bottom. */
@@ -99,7 +99,8 @@ blockquote { margin: 1.25rem 0 0; padding: .9rem 1.1rem; background: var(--page)
 blockquote footer { color: var(--quiet); margin-top: .25rem; }
 
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1.5rem; }
-.field-title, .field-reason { grid-column: 1 / -1; }
+.field-title, .field-reason, .field-email { grid-column: 1 / -1; }
+.slip > h1 + p { margin: .5rem 0 1.5rem; }
 .field { display: flex; flex-direction: column; }
 .field + .field:not(.fields .field) { margin-top: 1.25rem; }
 label { font-weight: 700; margin-bottom: .3rem; }

@@ -322,3 +322,38 @@ def test_the_demo_from_start_to_finish(
         expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_creating_a_company(saved, chrome, live_server, size):
+    width, height = SIZES[size]
+    context = chrome.new_context(
+        base_url=live_server.url,
+        viewport={"width": width, "height": height},
+    )
+    page = context.new_page()
+    page.set_default_timeout(PATIENCE)
+    try:
+        page.goto("/sign-in")
+        page.get_by_role("link", name="Create a company").click()
+        for label, text in {
+            "Company name": "Brass Lantern",
+            "Your department": "Office",
+            "Your name": "Adwoa Sika",
+            "Your job title": "Owner",
+            "Email": "adwoa@lantern.test",
+            "Password": "seven green kettles",
+            "Password again": "seven green kettles",
+        }.items():
+            page.get_by_label(label, exact=True).fill(text)
+        extra = "document.documentElement.scrollWidth - innerWidth"
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("button", name="Create company").click()
+        expect(page.get_by_role("status")).to_contain_text("was created")
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("link", name="See the roles to fill").click()
+        expect(page.get_by_text("Finance director").first).to_be_visible()
+        page.get_by_role("button", name="Sign out").click()
+        expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+    finally:
+        context.close()

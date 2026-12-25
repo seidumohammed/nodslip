@@ -25,6 +25,9 @@ def out_of_date(request, reason=""):
     if settings.DEMO and request.path == reverse("demo-begin"):
         # A second press. The page shows the copy if there is one.
         return redirect("demo")
+    signing_in = request.path in (reverse("sign-in"), reverse("sign-up"))
+    if signing_in and request.user.is_authenticated:
+        return redirect("requests")  # The first press worked.
     messages.error(request, TRY_AGAIN)
     came_from = urlsplit(request.headers.get("Referer", ""))
     if came_from.netloc != request.get_host():

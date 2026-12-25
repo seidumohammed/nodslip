@@ -41,7 +41,7 @@ def filled(**changes):
     } | changes
 
 
-PUBLIC = {"sign-in", "sign-out", "demo", "demo-begin", "health"}
+PUBLIC = {"sign-in", "sign-up", "sign-out", "demo", "demo-begin", "health"}
 
 
 def test_every_page_needs_a_signed_in_person(client):
