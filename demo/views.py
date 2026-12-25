@@ -6,6 +6,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from people.models import Person
@@ -51,6 +52,7 @@ def health(request):
 
 @login_not_required
 @require_GET
+@never_cache  # The Back button must ask again, for a fresh token.
 @demo_only
 def welcome(request):
     if request.demo:

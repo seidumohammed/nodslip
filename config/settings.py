@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "demo.middleware.DemoMiddleware",
 ]
 
+CSRF_FAILURE_VIEW = "config.out_of_date.out_of_date"
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
