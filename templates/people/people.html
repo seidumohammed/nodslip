@@ -2,7 +2,10 @@
 {% block title %}People{% endblock %}
 {% block width %}medium{% endblock %}
 {% block main %}
-<h1>People</h1>
+<div class="heading">
+  <h1>People</h1>
+  {% if not demo %}<a class="button" href="{% url 'invite' %}">Invite someone</a>{% endif %}
+</div>
 {% if stuck %}
 <section class="notice error">
   <h2>Stuck requests</h2>
@@ -16,12 +19,25 @@
   <ul class="rows plain-rows">{% for key, name, holder in empty %}<li><p><strong>{{ name }}</strong><br>{% if holder %}{{ holder.name }} left{% else %}Nobody{% endif %}</p><a href="{% url 'appoint' key %}">Choose<span class="hidden"> {{ name }}</span></a></li>{% endfor %}</ul>
 </section>
 {% endif %}
+{% if invitations %}
+<section class="card">
+  <h2>Invited</h2>
+  <ul class="rows plain-rows">{% for item in invitations %}<li><p><strong>{{ item.name }}</strong><br>{% if item.ends_at <= now %}The link ended{% else %}The link works until {{ item.ends_at|date:"j F" }}{% endif %}</p><a href="{% url 'invitation' item.pk %}">Open<span class="hidden"> the invitation for {{ item.name }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if posts %}
 <section class="card">
   <h2>Roles</h2>
-  <ul class="rows plain-rows">{% for key, name, holder in posts %}<li><p><strong>{{ name }}</strong><br>{{ holder.name|default:"Nobody" }}</p><a href="{% url 'appoint' key %}">Change<span class="hidden"> {{ name }}</span></a></li>{% endfor %}</ul>
+  <ul class="rows plain-rows">{% for key, name, holder in posts %}<li><p><strong>{{ name }}</strong><br>{{ holder.name }}</p><a href="{% url 'appoint' key %}">Change<span class="hidden"> {{ name }}</span></a></li>{% endfor %}</ul>
 </section>
+{% endif %}
 <section class="card">
   <h2>Everyone</h2>
-  <ul class="rows plain-rows">{% for person in staff %}<li><p><strong>{{ person.name }}</strong><br>{{ person.job_title }}, {{ person.department.name }}</p>{% if person != user %}<a href="{% url 'person' person.pk %}">Open<span class="hidden"> {{ person.name }}</span></a>{% endif %}</li>{% endfor %}</ul>
+  <ul class="rows plain-rows">{% for person in staff %}<li><p><strong>{{ person.name }}</strong><br>{{ person.job_title }}, {{ person.department.name }}</p><a href="{% url 'person' person.pk %}">Open<span class="hidden"> {{ person.name }}</span></a></li>{% endfor %}</ul>
+</section>
+<section class="card">
+  <h2>Departments</h2>
+  <ul class="rows plain-rows">{% for item in departments %}<li><p><strong>{{ item.name }}</strong></p><a href="{% url 'department' item.pk %}">Rename<span class="hidden"> {{ item.name }}</span></a></li>{% endfor %}</ul>
+  <p class="below"><a href="{% url 'new-department' %}">Add a department</a></p>
 </section>
 {% endblock %}

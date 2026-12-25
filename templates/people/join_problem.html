@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Invitation{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<section class="slip">
+  {% if signed_in %}
+  <h1>You are already signed in</h1>
+  <p>You are signed in as {{ user.name }}. To use this invitation, sign out and open the link again.</p>
+  {% elif used %}
+  <h1>This link was already used</h1>
+  <p>If that was you, sign in with your email and password. If it was not, tell your administrator straight away.</p>
+  {% if not user.is_authenticated %}<p><a href="{% url 'sign-in' %}">Sign in</a></p>{% endif %}
+  {% else %}
+  <h1>This link does not work</h1>
+  <p>It may be old, cancelled or not complete. Ask the person who sent it for a new one.</p>
+  {% endif %}
+</section>
+{% endblock %}

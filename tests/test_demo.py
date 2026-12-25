@@ -23,6 +23,7 @@ from demo import services
 from demo.models import Demo
 from demo.sample import COMPANY, fill
 from history.models import Entry
+from people.invitations import invite
 from people.models import Company, Person
 from people.services import create_company
 from scripts import start as start_script
@@ -325,6 +326,13 @@ def test_only_ended_copies_are_deleted(two_visitors, client):
         company=efua.company, title="Smoke machine"
     )
     reply(question.requester, question, question.questions.get().pk, "Yes.")
+    invite(
+        efua.company.person_set.get(is_admin=True),
+        "new@example.com",
+        "New Person",
+        "Assistant",
+        efua.department,
+    )
     demo = Demo.objects.get(pk=efua.company_id)
     kept = Demo.objects.exclude(pk=demo.pk)
     assert [m for m in our_models() if not m.objects.exists()] == []

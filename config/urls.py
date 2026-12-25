@@ -2,6 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from demo import views as demo
+from people import staff_views as staff
 from people import views as people
 from spending import budget_views, views
 
@@ -17,6 +18,17 @@ urlpatterns = [
     path("away/<int:key>/cancel", people.cancel_deputy, name="cancel-deputy"),
     path("people", people.people, name="people"),
     path("people/<int:key>", people.person, name="person"),
+    path("people/<int:key>/details", staff.details, name="details"),
+    path(
+        "people/<int:key>/administrator",
+        staff.administrator,
+        name="administrator",
+    ),
+    path("departments/new", staff.department, name="new-department"),
+    path("departments/<int:key>", staff.department, name="department"),
+    path("invitations/new", staff.invite, name="invite"),
+    path("invitations/<int:key>", staff.invitation, name="invitation"),
+    path("join/<str:token>", staff.join, name="join"),
     path("posts/<str:post>", people.appoint, name="appoint"),
     path("requests/new", views.new, name="new"),
     path("requests/route", views.route, name="route"),

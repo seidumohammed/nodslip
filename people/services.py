@@ -1,7 +1,9 @@
 """Changes to people: deputies, leavers and who holds which post.
 
-An administrator looks after posts but can never give one to
-themselves, so the job gives no power to approve. Every change locks
+An administrator looks after posts but cannot give one to themselves,
+so the job gives no power to approve. The exception is a company that
+is still being set up: without approval rules there is nothing to
+approve, and a small company may have nobody else. Every change locks
 the company first. Decisions do the same, so a decision comes clearly
 before or clearly after someone leaves.
 """
@@ -13,18 +15,22 @@ from django.utils import timezone
 
 from history.models import ChainHead
 from history.services import record_about_company
+from rules.models import RuleSet
 
 from .models import (
     COMPANY_ROLES,
     Company,
     Department,
     Deputy,
+    Invitation,
     Person,
     Role,
     RoleHolder,
 )
 
 LONGEST_ABSENCE = 90  # Days.
+MOST_DEPARTMENTS = 100
+NO_POWER = "You cannot give yourself power to approve."
 
 
 class PeopleError(Exception):
@@ -103,11 +109,124 @@ def _start(actor):
     return fresh
 
 
-def _start_as_admin(actor):
+def start_as_admin(actor):
     admin = _start(actor)
     if not admin.is_admin:
         raise PeopleError("Only an administrator can do this.")
     return admin
+
+
+def setting_up(company_id):
+    """True until the company publishes its first approval rules."""
+    return not RuleSet.objects.filter(company_id=company_id).exists()
+
+
+def check_colleague(admin, person):
+    """Refuse people who left, and an administrator's own name."""
+    if person.pk == admin.pk and not setting_up(admin.company_id):
+        raise PeopleError(NO_POWER)
+    if _fresh(admin, person) is None:
+        raise PeopleError("Choose someone who still works here.")
+
+
+def check_department(admin, department):
+    if department.company_id != admin.company_id:
+        raise PeopleError("There is no such department.")
+
+
+def _check_name(admin, name, itself=None):
+    same = Department.objects.filter(
+        company_id=admin.company_id, name__iexact=name
+    ).exclude(pk=itself)
+    if same.exists():
+        raise PeopleError("There is already a department with this name.")
+
+
+@transaction.atomic
+def add_department(actor, name, at=None):
+    admin = start_as_admin(actor)
+    _check_name(admin, name)
+    here = Department.objects.filter(company_id=admin.company_id)
+    if here.count() >= MOST_DEPARTMENTS:
+        raise PeopleError(f"A company can have {MOST_DEPARTMENTS}.")
+    department = Department.objects.create(
+        company_id=admin.company_id, name=name
+    )
+    record_about_company(
+        admin,
+        "department added",
+        {"department": department.pk, "name": name},
+        at,
+    )
+    return department
+
+
+@transaction.atomic
+def rename_department(actor, department, name, at=None):
+    admin = start_as_admin(actor)
+    check_department(admin, department)
+    _check_name(admin, name, itself=department.pk)
+    found = Department.objects.get(pk=department.pk)
+    if found.name == name:
+        return
+    details = {"department": found.pk, "from": found.name, "to": name}
+    found.name = name
+    found.save(update_fields=["name"])
+    record_about_company(admin, "department renamed", details, at)
+
+
+@transaction.atomic
+def change_details(actor, person, name, job_title, department, at=None):
+    admin = start_as_admin(actor)
+    check_department(admin, department)
+    found = _fresh(admin, person)
+    if found is None:
+        raise PeopleError("Choose someone who still works here.")
+    new = {
+        "name": name,
+        "job_title": job_title,
+        "department_id": department.pk,
+    }
+    old = {field: getattr(found, field) for field in new}
+    if new == old:
+        return
+    for field, value in new.items():
+        setattr(found, field, value)
+    found.save(update_fields=list(new))
+    record_about_company(
+        admin,
+        "details changed",
+        {"person": found.pk, "from": old, "to": new},
+        at,
+    )
+
+
+@transaction.atomic
+def set_administrator(actor, person, on, at=None):
+    """Nobody changes their own, so there is always one left."""
+    now = at or timezone.now()
+    admin = start_as_admin(actor)
+    if person.pk == admin.pk:
+        raise PeopleError("Ask another administrator to do this for you.")
+    found = _fresh(admin, person)
+    if found is None:
+        raise PeopleError("Choose someone who still works here.")
+    if found.is_admin == on:
+        return
+    found.is_admin = on
+    found.save(update_fields=["is_admin"])
+    if not on:
+        _stop_invitations(admin, now)
+    record_about_company(
+        admin, "administrator", {"person": found.pk, "on": on}, now
+    )
+
+
+def _stop_invitations(admin, now):
+    """After an administrator goes. They may have kept the links."""
+    Invitation.objects.open().filter(company_id=admin.company_id).update(
+        cancelled_at=now
+    )
 
 
 @transaction.atomic
@@ -123,7 +242,7 @@ def name_deputy(actor, person, deputy, starts_on, ends_on, at=None):
         if not actor.is_admin:
             raise PeopleError("You can only name a deputy for yourself.")
         if deputy.pk == actor.pk:
-            raise PeopleError("You cannot give yourself power to approve.")
+            raise PeopleError(NO_POWER)
     if _fresh(actor, person) is None or _fresh(actor, deputy) is None:
         raise PeopleError("Choose someone who still works here.")
     if deputy.pk == person.pk:
@@ -206,7 +325,7 @@ def posts_of(company_id):
     posts += [
         (f"manager:{pk}", f"Manager of {name}", manager)
         for pk, name, manager in Person.objects.filter(
-            company_id=company_id, is_active=True, manager__isnull=False
+            company_id=company_id, is_active=True
         )
         .order_by("name")
         .values_list("pk", "name", "manager_id")
@@ -217,11 +336,8 @@ def posts_of(company_id):
 @transaction.atomic
 def appoint(actor, post, person, at=None):
     """Give a post to someone. Waiting requests follow at once."""
-    admin = _start_as_admin(actor)
-    if person.pk == admin.pk:
-        raise PeopleError("You cannot give yourself power to approve.")
-    if _fresh(admin, person) is None:
-        raise PeopleError("Choose someone who still works here.")
+    admin = start_as_admin(actor)
+    check_colleague(admin, person)
     held = {key: holder for key, _, holder in posts_of(admin.company_id)}
     if post not in held:
         raise PeopleError("There is no such post.")
@@ -273,16 +389,16 @@ def leave(actor, person, successor=None, at=None):
     Without a successor the posts stay empty. Requests that need them
     are then shown as stuck, and are never skipped.
     """
-    admin = _start_as_admin(actor)
+    now = at or timezone.now()
+    admin = start_as_admin(actor)
     if person.pk == admin.pk:
         raise PeopleError("Ask another administrator to do this for you.")
     leaver = _fresh(admin, person)
     if leaver is None:
         return
     if successor:
-        if successor.pk == admin.pk:
-            raise PeopleError("You cannot give yourself power to approve.")
-        if successor.pk == leaver.pk or _fresh(admin, successor) is None:
+        check_colleague(admin, successor)
+        if successor.pk == leaver.pk:
             raise PeopleError("Choose someone who still works here.")
         if leaver.pk in _chain_above(successor):
             # They worked for the leaver, so they take that place.
@@ -294,11 +410,13 @@ def leave(actor, person, successor=None, at=None):
         )
         Department.objects.filter(head=leaver).update(head=successor)
         RoleHolder.objects.filter(person=leaver).update(person=successor)
+    if leaver.is_admin:
+        _stop_invitations(admin, now)
     leaver.is_active = False
     leaver.save()
     record_about_company(
         admin,
         "left",
         {"person": leaver.pk, "successor": successor and successor.pk},
-        at,
+        now,
     )

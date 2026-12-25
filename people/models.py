@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateRangeField, RangeOperators
@@ -192,3 +194,57 @@ class Deputy(models.Model):
 
     def __str__(self):
         return f"{self.deputy} for {self.person}"
+
+
+class InvitationQuerySet(models.QuerySet):
+    def open(self):
+        """Not used and not cancelled. The time may have run out."""
+        return self.filter(person=None, cancelled_at=None)
+
+
+class Invitation(models.Model):
+    """A colleague who may join by opening a link."""
+
+    company = models.ForeignKey(Company, on_delete=models.PROTECT)
+    code = models.UUIDField(unique=True, default=uuid4)
+    email = models.EmailField()
+    name = models.CharField(max_length=120)
+    job_title = models.CharField(max_length=120)
+    department = models.ForeignKey(
+        Department, on_delete=models.PROTECT, related_name="+"
+    )
+    manager = models.ForeignKey(
+        Person,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    invited_by = models.ForeignKey(
+        Person, on_delete=models.PROTECT, related_name="+"
+    )
+    ends_at = models.DateTimeField()
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    # Whoever joined with it.
+    person = models.OneToOneField(
+        Person,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+
+    objects = InvitationQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "email"],
+                condition=models.Q(person=None, cancelled_at=None),
+                name="one_open_invitation_per_email",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name}, {self.company}"

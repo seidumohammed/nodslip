@@ -7,9 +7,11 @@
 <section class="slip">
   <dl>
     <div><dt>Job</dt><dd>{{ person.job_title }}, {{ person.department.name }}</dd></div>
-    <div><dt>Manager</dt><dd>{{ person.manager.name|default:"Nobody" }}{% if person.manager %}. <a href="{% url 'appoint' manager_post %}">Change manager</a>{% endif %}</dd></div>
+    <div><dt>Manager</dt><dd>{{ person.manager.name|default:"Nobody" }}. <a href="{% url 'appoint' manager_post %}">{% if person.manager %}Change{% else %}Choose{% endif %} manager</a></dd></div>
     <div><dt>Holds</dt><dd>{{ held|join:", "|default:"No roles" }}</dd></div>
   </dl>
+  <p><a href="{% url 'details' person.pk %}">Change name, job or department</a></p>
+  {% if person != user %}
   <h2>Name a deputy for {{ person.name }}</h2>
   {% include "people/periods.html" %}
   <form method="post" novalidate>
@@ -18,13 +20,20 @@
     <div class="fields">{% for field in deputy_form %}{% include "field.html" %}{% endfor %}</div>
     <div class="actions"><button class="button quiet" name="deputise" value="1">Name deputy</button></div>
   </form>
+  <h2>Looking after people</h2>
+  <p>{% if person.is_admin %}{{ person.name }} is an administrator. Taking this back also cancels every open invitation, because they may have kept the links.{% else %}An administrator can invite people and choose who holds each role.{% endif %}</p>
+  <form method="post" action="{% url 'administrator' person.pk %}">
+    {% csrf_token %}
+    <div class="actions">{% if person.is_admin %}<button class="button quiet" name="on" value="0">Take back</button>{% else %}<button class="button quiet" name="on" value="1">Make administrator</button>{% endif %}</div>
+  </form>
   <h2>{{ person.name }} has left</h2>
-  <p>They are signed out at once and cannot sign in again. Past decisions stay as they are.</p>
+  <p>They are signed out at once and cannot sign in again. Past decisions stay as they are.{% if person.is_admin %} Open invitations are cancelled, because they may have kept the links.{% endif %}</p>
   <form method="post" novalidate>
     {% csrf_token %}
     {% include "form_errors.html" with form=leave_form %}
     {% for field in leave_form %}{% include "field.html" %}{% endfor %}
     <div class="actions"><button class="button danger" name="leave" value="1">Switch off account</button></div>
   </form>
+  {% endif %}
 </section>
 {% endblock %}

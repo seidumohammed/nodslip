@@ -325,7 +325,7 @@ def test_the_demo_from_start_to_finish(
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_creating_a_company(saved, chrome, live_server, size):
+def test_creating_a_company_and_inviting(saved, chrome, live_server, size):
     width, height = SIZES[size]
     context = chrome.new_context(
         base_url=live_server.url,
@@ -351,9 +351,28 @@ def test_creating_a_company(saved, chrome, live_server, size):
         page.get_by_role("button", name="Create company").click()
         expect(page.get_by_role("status")).to_contain_text("was created")
         assert page.evaluate(extra) <= 0
-        page.get_by_role("link", name="See the roles to fill").click()
-        expect(page.get_by_text("Finance director").first).to_be_visible()
+        page.get_by_role("link", name="Invite someone").click()
+        page.get_by_label("Name", exact=True).fill("Kojo Badu")
+        page.get_by_label("Email").fill("kojo@lantern.test")
+        page.get_by_label("Job title").fill("Driver")
+        page.get_by_label("Department").select_option("Office")
+        page.get_by_label("Manager").select_option("Adwoa Sika, Owner")
+        page.get_by_role("button", name="Make the link").click()
+        link = page.get_by_label("Link", exact=True).input_value()
+        assert page.evaluate(extra) <= 0
+        page.get_by_role("link", name="Back to people").click()
+        page.get_by_role("link", name="Choose Finance director").click()
+        page.get_by_label("Person").select_option("Adwoa Sika, Owner")
+        page.get_by_role("button", name="Save").click()
+        expect(page.get_by_role("status")).to_contain_text("Adwoa Sika")
+        assert page.evaluate(extra) <= 0
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("button", name="Sign in")).to_be_visible()
+        page.goto(link)
+        assert page.evaluate(extra) <= 0
+        page.get_by_label("Password", exact=True).fill("nine purple ladders")
+        page.get_by_label("Password again").fill("nine purple ladders")
+        page.get_by_role("button", name="Join").click()
+        expect(page.get_by_role("status")).to_contain_text("Welcome to")
     finally:
         context.close()

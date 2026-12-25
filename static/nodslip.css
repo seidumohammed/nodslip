@@ -172,6 +172,10 @@ th { color: var(--quiet); font-weight: 400; }
 .button.danger { background: var(--red); border-color: var(--red); }
 main.medium > p + h1 { margin-top: .75rem; }
 .card { margin-top: 1.5rem; }
+.below { margin-top: .75rem; }
+.slip > p + .field { margin-top: 1.25rem; }
+input.hidden { width: 1px; min-height: 0; padding: 0; border: 0; }
+[hidden] { display: none !important; }
 .rows.plain-rows li { grid-template-columns: 1fr auto; }
 .slip > dl:first-child { margin-top: 0; }
 .slip .plain-rows li { padding-inline: 0; }

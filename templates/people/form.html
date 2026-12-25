@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block width %}medium{% endblock %}
+{% block main %}
+<p><a href="{% url 'people' %}">Back to people</a></p>
+<h1>{{ title }}</h1>
+<form class="slip" method="post" novalidate>
+  {% csrf_token %}
+  {% if note %}<p>{{ note }}</p>{% endif %}
+  {% include "form_errors.html" %}
+  {% for field in form %}{% include "field.html" %}{% endfor %}
+  <div class="actions"><button class="button">{{ button }}</button></div>
+</form>
+{% endblock %}

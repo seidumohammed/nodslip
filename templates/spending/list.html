@@ -33,8 +33,8 @@
 <div class="empty">
   <h2>{{ user.company }} is almost ready</h2>
   {% if user.is_admin %}
-  <p>Nobody can ask for money yet, because the company has no approval rules. First, someone must hold each role that agrees to spending. Nobody can give a role to themselves.</p>
-  <p><a href="{% url 'people' %}">See the roles to fill</a></p>
+  <p>Nobody can ask for money yet, because the company has no approval rules. First, invite your colleagues and choose who holds each role. Until the company has rules, you can also give roles to yourself.</p>
+  <p><a href="{% url 'invite' %}">Invite someone</a> or <a href="{% url 'people' %}">see the roles to fill</a></p>
   {% else %}
   <p>Your administrator is still choosing who agrees to spending. You can already save a draft.</p>
   {% endif %}

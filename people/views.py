@@ -21,7 +21,7 @@ from .forms import (
     SignInForm,
     SignUpForm,
 )
-from .models import Deputy, Person
+from .models import Department, Deputy, Invitation, Person
 from .services import EmailTakenError, PeopleError
 
 COMPANIES_PER_HOUR = 20  # For the whole site, against automatic sign-ups.
@@ -195,6 +195,13 @@ def admins_only(request):
         raise Http404
 
 
+def needs_someone(key, name, holder):
+    """Somebody at the top has no manager, so that is not a gap."""
+    if key.startswith("manager:") and holder is None:
+        return False
+    return not (holder and holder.is_active)
+
+
 @require_GET
 def people(request):
     admins_only(request)
@@ -213,8 +220,19 @@ def people(request):
         "people/people.html",
         {
             "staff": [p for p in staff.values() if p.is_active],
-            "posts": [p for p in posts if not p[0].startswith("manager:")],
-            "empty": [p for p in posts if not (p[2] and p[2].is_active)],
+            "posts": [
+                p
+                for p in posts
+                if not p[0].startswith("manager:") and not needs_someone(*p)
+            ],
+            "empty": [p for p in posts if needs_someone(*p)],
+            "departments": Department.objects.filter(
+                company_id=request.user.company_id
+            ).order_by("name"),
+            "invitations": Invitation.objects.open().filter(
+                company_id=request.user.company_id
+            ),
+            "now": timezone.now(),
             "stuck": my_board(request).stuck,
         },
     )

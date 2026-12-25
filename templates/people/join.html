@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Join {{ invitation.company }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  <h1>Join {{ invitation.company }}</h1>
+  <p>{{ invitation.invited_by.name }} invited you as {{ invitation.name }}, {{ invitation.job_title }}. You will sign in with {{ invitation.email }}.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input class="hidden" type="email" value="{{ invitation.email }}" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    {% include "form_errors.html" %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Join</button></div>
+  </form>
+</div>
+{% endblock %}

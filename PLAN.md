@@ -177,7 +177,7 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 | Step | What gets built | State |
 |---|---|---|
 | 1. Join | Create a company, with an email and password | Built |
-| 2. Staff | Departments, invitations by link, choosing who approves | |
+| 2. Staff | Departments, invitations by link, choosing who approves | Built |
 | 3. Accounts | Forgotten and changed passwords, closing a company and deleting its data | |
 | 4. Budgets and rules | A company sets its own budgets and starts its own rules | |
 | 5. Switch over | The demo is removed, and sign-up opens on the live site | |
@@ -186,7 +186,10 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - Emails are not confirmed, because no email is sent yet. Someone could sign up with an address that is not theirs. This must be solved before companies rely on it.
 - Sign-up says when an email already has an account. A site that can send email can hide this, and this one cannot yet.
 - At most 20 companies can join in an hour, against automatic sign-ups.
-- The person who creates a company cannot give themselves power to approve. Step 2 must decide how a small company, where that person is also the chief executive, works.
+- Until a company publishes its first rules, its administrator may give roles to themselves. A small company may have nobody else, and nothing can be approved yet. After that it takes a second administrator. Every appointment is in the history.
+- An administrator could still invite a made-up colleague and make them the second administrator. The app cannot know who is real, but the history shows each step.
+- Nobody can approve their own request, whatever roles they hold. A company needs at least two people.
+- An invitation link works once, for seven days. Whoever opens it first can join in that name, so the administrator sends it privately. Links stop working when any administrator leaves or loses the job.
 
 ## Public demo, until step 5
 

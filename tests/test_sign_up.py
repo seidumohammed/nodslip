@@ -103,6 +103,7 @@ def test_companies_do_not_see_each_other(client, studio):
             {"password": "adwoa@lantern", "again": "adwoa@lantern"},
             "too similar",
         ),
+        ({"password": "adwoa sika 1", "again": "adwoa sika 1"}, "too similar"),
         ({"again": GOOD.upper()}, "not the same password"),
     ],
 )
