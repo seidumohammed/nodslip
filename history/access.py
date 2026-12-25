@@ -14,6 +14,12 @@ ADD_ONLY = [
     "spending_decision",
     "spending_question",
     "spending_answer",
+    "spending_receipt",
+]
+
+# These may also be deleted, but what they hold never changes.
+NO_CHANGES = [
+    "spending_receiptfile",
 ]
 
 # The website may ask for this, without any choice in it: delete the
@@ -49,11 +55,13 @@ def grant_website_access(sender, using, **kwargs):
                     f"GRANT EXECUTE ON FUNCTION {function} TO {quote(user)}"
                 )
         existing = connection.introspection.table_names(cursor)
-        for table in ADD_ONLY:
-            if table in existing:
+        for tables, rights in [
+            (ADD_ONLY, "UPDATE, DELETE, TRUNCATE"),
+            (NO_CHANGES, "UPDATE, TRUNCATE"),
+        ]:
+            for table in set(tables) & set(existing):
                 cursor.execute(
-                    f"REVOKE UPDATE, DELETE, TRUNCATE ON {quote(table)}"
-                    f" FROM {quote(user)}"
+                    f"REVOKE {rights} ON {quote(table)} FROM {quote(user)}"
                 )
 
 

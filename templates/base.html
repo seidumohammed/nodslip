@@ -18,7 +18,9 @@
     <nav aria-label="Main">
       <a href="{% url 'requests' %}"{% if request.resolver_match.url_name == "requests" %} aria-current="page"{% endif %}>My requests{% if question_count %} <span class="count">{{ question_count }}</span>{% endif %}</a>
       <a href="{% url 'to-decide' %}"{% if request.resolver_match.url_name == "to-decide" %} aria-current="page"{% endif %}>To decide{% if to_decide_count %} <span class="count">{{ to_decide_count }}</span>{% endif %}</a>
+      {% if checks %}<a href="{% url 'purchases' %}"{% if request.resolver_match.url_name == "purchases" %} aria-current="page"{% endif %}>Purchases{% if check_count %} <span class="count">{{ check_count }}</span>{% endif %}</a>{% endif %}
       <a href="{% url 'budgets' %}"{% if request.resolver_match.url_name == "budgets" %} aria-current="page"{% endif %}>Budgets</a>
+      <a href="{% url 'reports' %}"{% if request.resolver_match.url_name == "reports" %} aria-current="page"{% endif %}>Reports</a>
       <a href="{% url 'rules' %}"{% if request.resolver_match.url_name == "rules" %} aria-current="page"{% endif %}>Rules</a>
       <a href="{% url 'away' %}"{% if request.resolver_match.url_name == "away" %} aria-current="page"{% endif %}>Away</a>
       {% if user.is_admin %}<a href="{% url 'people' %}"{% if request.resolver_match.url_name == "people" %} aria-current="page"{% endif %}>People{% if stuck_count %} <span class="count">{{ stuck_count }}</span>{% endif %}</a>{% endif %}

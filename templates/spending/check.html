@@ -1,0 +1,16 @@
+<form class="decide long" method="post" action="{% url 'check' asked.pk %}" novalidate>
+  {% csrf_token %}
+  <h2>Check the purchase</h2>
+  {% if check_error %}<p class="notice error" role="alert">{{ check_error }}</p>{% endif %}
+  <input type="hidden" name="version" value="{{ version }}">
+  <p>{% if asked.review == "checked" %}{% if asked.checked_by == user %}You{% else %}{{ asked.checked_by.name }}{% endif %} checked this. You can still send it back.{% elif asked.review == "sent_back" %}This was sent back. You can still agree.{% else %}Do the amount, the day and the supplier match the receipt?{% endif %}</p>
+  <div class="field">
+    <label for="why">What is missing or wrong?</label>
+    <p class="hint" id="why_hint">Only if you send it back. {{ asked.requester.name }} will see it.</p>
+    <textarea id="why" name="why" rows="3" maxlength="500" aria-describedby="why_hint">{{ why }}</textarea>
+  </div>
+  <div class="actions">
+    {% if asked.review != "checked" %}<button class="button" name="agree" value="1">It is right</button>{% endif %}
+    <button class="button quiet" name="back" value="1">Send back</button>
+  </div>
+</form>

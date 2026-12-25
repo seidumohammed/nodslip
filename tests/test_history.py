@@ -15,7 +15,14 @@ from spending import services
 from spending.models import SpendRequest
 from spending.workdays import after_working_days
 
-from .conftest import BOTH, approve_all, make_company, owner, sent
+from .conftest import (
+    BOTH,
+    approve_all,
+    bought,
+    make_company,
+    owner,
+    sent,
+)
 
 pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
 
@@ -69,6 +76,7 @@ def test_an_honest_history_passes(busy):
 def test_neither_database_user_can_change_it(busy, table, sql):
     question = services.ask(busy.manager, busy.last, "Why?")
     services.reply(busy.ama, busy.last, question.pk, "Because.")
+    bought(busy.ama)
     with pytest.raises(DatabaseError, match="permission denied"):
         with connections["default"].cursor() as cursor:
             cursor.execute(sql.format(table))
@@ -172,6 +180,30 @@ def test_a_changed_question_is_noticed(busy):
     services.ask(busy.manager, busy.last, "Why?")
     tamper("UPDATE spending_question SET text = 'Fine.'")
     with pytest.raises(CommandError, match="NS-0003 has questions"):
+        check()
+
+
+def test_a_changed_receipt_is_noticed(busy):
+    bought(busy.ama)
+    changed = "UPDATE spending_receiptfile SET contents = 'x'"
+    with pytest.raises(DatabaseError, match="permission denied"):
+        with connections["default"].cursor() as cursor:
+            cursor.execute(changed)
+    with pytest.raises(DatabaseError, match="cannot be changed"):
+        owner(changed)
+    tamper(
+        "ALTER TABLE spending_receiptfile DISABLE TRIGGER USER;"
+        f"{changed};"
+        "ALTER TABLE spending_receiptfile ENABLE TRIGGER USER"
+    )
+    with pytest.raises(CommandError, match="NS-0004 has receipts"):
+        check()
+
+
+def test_a_changed_purchase_is_noticed(busy):
+    request = bought(busy.ama)
+    SpendRequest.objects.filter(pk=request.pk).update(spent_pesewas=1_00)
+    with pytest.raises(CommandError, match="NS-0004 .*: spent_pesewas"):
         check()
 
 

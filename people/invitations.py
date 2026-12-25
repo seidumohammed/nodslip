@@ -13,6 +13,8 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from history.services import record_about_company
+from mail import outbox
+from mail.models import Message
 
 from .models import Invitation, Person
 from .services import (
@@ -27,17 +29,31 @@ from .services import (
 
 LASTS = timedelta(days=7)
 MOST_OPEN = 200  # For each company.
+MOST_EMAILS = 50  # For each company, in a day.
 signer = Signer(sep=".", salt="invitation")
+# The administrator never sees this kind of link. Whoever opens it must
+# have received the email, so the address is confirmed.
+email_signer = Signer(sep=".", salt="invitation by email")
 
 
-def token_of(invitation):
-    return signer.sign(str(invitation.code))
+def token_of(invitation, by_email=False):
+    made_by = email_signer if by_email else signer
+    return made_by.sign(str(invitation.code))
+
+
+def was_emailed(token):
+    try:
+        email_signer.unsign(token)
+    except BadSignature:
+        return False
+    return True
 
 
 def find(token):
     """The invitation a link belongs to, used or not."""
     try:
-        code = UUID(signer.unsign(token))
+        used = email_signer if was_emailed(token) else signer
+        code = UUID(used.unsign(token))
     except (BadSignature, ValueError):
         return None
     return (
@@ -124,6 +140,39 @@ def renew(actor, invitation, at=None):
 
 
 @transaction.atomic
+def send_by_email(actor, invitation, at=None):
+    """Email the link. A second press does not send a second one."""
+    now = at or timezone.now()
+    admin = start_as_admin(actor)
+    found = _open(admin, invitation)
+    if found.ends_at <= now:
+        raise PeopleError("This link has ended. Make a new one first.")
+    today = Message.objects.filter(
+        company_id=admin.company_id,
+        kind="invitation",
+        created_at__gt=now - timedelta(days=1),
+    )
+    if today.filter(invitation=found, details__code=str(found.code)).exists():
+        return
+    if today.count() >= MOST_EMAILS:
+        raise PeopleError(
+            f"{MOST_EMAILS} invitations were emailed today. Send this link"
+            " yourself, or try again tomorrow."
+        )
+    outbox.add(
+        "invitation",
+        found.code,
+        found.company_id,
+        now,
+        invitation=found,
+        details={"code": str(found.code)},
+    )
+    record_about_company(
+        admin, "invitation emailed", {"invitation": found.pk}, now
+    )
+
+
+@transaction.atomic
 def cancel(actor, invitation, at=None):
     now = at or timezone.now()
     admin = start_as_admin(actor)
@@ -135,7 +184,7 @@ def cancel(actor, invitation, at=None):
     )
 
 
-def join(invitation, password, at=None):
+def join(invitation, password, at=None, by_email=False):
     """Make the account. The same link never makes a second one."""
     now = at or timezone.now()
     try:
@@ -158,6 +207,7 @@ def join(invitation, password, at=None):
                 manager=manager if manager and manager.is_active else None,
                 name=found.name,
                 job_title=found.job_title,
+                email_confirmed_at=now if by_email else None,
             )
             found.person = person
             found.save()

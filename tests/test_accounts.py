@@ -25,6 +25,7 @@ from spending.services import ask, decide, reply
 from .conftest import (
     BOTH,
     PASSWORD,
+    bought,
     make_company,
     owner,
     person_of,
@@ -35,6 +36,7 @@ from .conftest import (
 from .test_sign_up import GOOD, typed
 
 pytestmark = pytest.mark.django_db(databases=BOTH)
+MEMORY = "django.core.mail.backends.locmem.EmailBackend"
 NEW = {"password": GOOD, "again": GOOD}
 
 
@@ -220,8 +222,11 @@ def test_the_website_cannot_skip_the_two_weeks(studio):
     company.update(closes_at=now + timedelta(days=14))
 
 
-def one_of_everything(studio):
+def one_of_everything(studio, settings):
     """Every kind of row, so that deleting cannot forget one."""
+    settings.MAIL_ON, settings.MAIL_IN_BACKGROUND = True, False
+    settings.MAILERS = {"default": {"BACKEND": MEMORY}}
+    bought(studio.ama)
     request = sent(studio.ama)
     ask(studio.manager, request, "Which hall?", 1)
     question = request.questions.get()
@@ -236,16 +241,16 @@ def one_of_everything(studio):
         "Assistant",
         studio.department,
     )
-    names = ("people", "rules", "spending", "history")
+    names = ("people", "rules", "spending", "history", "mail")
     ours = [m for m in apps.get_models() if m._meta.app_label in names]
     assert [m for m in ours if not m.objects.exists()] == []
 
 
 @pytest.mark.django_db(databases=BOTH, transaction=True)
-def test_when_the_time_comes_only_that_company_is_deleted(saved):
+def test_when_the_time_comes_only_that_company_is_deleted(saved, settings):
     studio, rival = make_company(), make_company("Rival")
-    one_of_everything(studio)
-    request = sent(rival.ama)
+    one_of_everything(studio, settings)
+    request = bought(rival.ama)
     ama, other = signed_in(studio.ama), signed_in(rival.ama)
     closing.close(studio.admin)
     owner(

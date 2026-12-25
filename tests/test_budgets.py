@@ -277,7 +277,7 @@ def test_other_quarters_and_departments_are_separate(studio):
 def test_a_budget_cannot_go_below_what_is_promised(studio):
     request = sent(studio.ama)
     services.decide(studio.manager, request, "approved")
-    with pytest.raises(BudgetError, match="420 is already promised"):
+    with pytest.raises(BudgetError, match="420 is already spent or promised"):
         budget_of(studio, 419)
     budget_of(studio, 420)
     assert room(studio).left == 0
@@ -289,7 +289,7 @@ def test_a_budget_already_over_can_still_be_raised(studio):
     services.decide(studio.manager, request, "approved")
     services.decide(studio.director, request, "approved", "Yes.", step=2)
     budget_of(studio, 200)
-    with pytest.raises(BudgetError, match="already promised"):
+    with pytest.raises(BudgetError, match="spent or promised"):
         budget_of(studio, 150)
 
 

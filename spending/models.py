@@ -69,6 +69,14 @@ class SpendRequest(models.Model):
         APPROVED = "approved", "Approved"
         REFUSED = "refused", "Refused"
         WITHDRAWN = "withdrawn", "Withdrawn"
+        BOUGHT = "bought", "Bought"
+
+    class Review(models.TextChoices):
+        """What finance thinks of the purchase and its receipts."""
+
+        TO_CHECK = "to_check", "To check"
+        SENT_BACK = "sent_back", "Sent back"
+        CHECKED = "checked", "Checked"
 
     # Made when the empty form is shown, so pressing "Save" twice finds
     # the first draft instead of making a second.
@@ -108,6 +116,27 @@ class SpendRequest(models.Model):
     created_at = models.DateTimeField()
     sent_at = models.DateTimeField(null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
+    # The purchase. Corrections replace these, and the history keeps
+    # what they were.
+    spent_pesewas = models.BigIntegerField(null=True, blank=True)
+    bought_on = models.DateField(null=True, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    review = models.CharField(
+        max_length=20, choices=Review.choices, blank=True
+    )
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -132,10 +161,47 @@ class SpendRequest(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    status="approved", approved_at__isnull=False
+                    status__in=["approved", "bought"],
+                    approved_at__isnull=False,
                 )
-                | (~models.Q(status="approved") & models.Q(approved_at=None)),
+                | (
+                    ~models.Q(status__in=["approved", "bought"])
+                    & models.Q(approved_at=None)
+                ),
                 name="approved_has_a_time",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status="bought",
+                        spent_pesewas__isnull=False,
+                        spent_pesewas__gt=0,
+                        spent_pesewas__lte=models.F("amount_pesewas"),
+                        bought_on__isnull=False,
+                        recorded_by__isnull=False,
+                    )
+                    & ~models.Q(review="")
+                )
+                | (
+                    ~models.Q(status="bought")
+                    & models.Q(
+                        spent_pesewas=None,
+                        bought_on=None,
+                        recorded_by=None,
+                        review="",
+                    )
+                ),
+                name="bought_within_the_approval",
+            ),
+            # The spelled-out "not null" matters: a comparison with
+            # nothing is neither true nor false, and would pass.
+            models.CheckConstraint(
+                condition=models.Q(checked_by=None)
+                & ~models.Q(review="checked")
+                | models.Q(checked_by__isnull=False, review="checked")
+                & ~models.Q(checked_by=models.F("requester"))
+                & ~models.Q(checked_by=models.F("recorded_by")),
+                name="nobody_checks_their_own",
             ),
             models.CheckConstraint(
                 condition=models.Q(status="draft", number=None, sent_at=None)
@@ -170,7 +236,10 @@ class SpendRequest(models.Model):
 
     @property
     def expired(self):
-        return bool(self.approved_at) and self.runs_out_at <= timezone.now()
+        return (
+            self.status == self.Status.APPROVED
+            and self.runs_out_at <= timezone.now()
+        )
 
     @property
     def shown_status(self):
@@ -208,6 +277,53 @@ class Step(models.Model):
 
     def __str__(self):
         return f"{self.request}: {self.position}, {self.role}"
+
+
+class Receipt(models.Model):
+    """What a file was. Added once and never changed.
+
+    The file itself is in ReceiptFile. A wrong one can be taken away
+    there, while this row still shows that it existed.
+    """
+
+    class Kind(models.TextChoices):
+        PDF = "application/pdf", "PDF"
+        JPEG = "image/jpeg", "Photo"
+        PNG = "image/png", "Picture"
+
+    request = models.ForeignKey(
+        SpendRequest, on_delete=models.PROTECT, related_name="receipts"
+    )
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    size = models.PositiveIntegerField()
+    # Shows whether the file is still the one that was added.
+    sha256 = models.CharField(max_length=64)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
+class ReceiptFile(models.Model):
+    """Kept apart, so lists never read the files themselves."""
+
+    receipt = models.OneToOneField(
+        Receipt,
+        on_delete=models.PROTECT,
+        primary_key=True,
+        related_name="file",
+    )
+    contents = models.BinaryField()
+
+    def __str__(self):
+        return f"File of {self.receipt_id}"
 
 
 class Capacity(models.TextChoices):

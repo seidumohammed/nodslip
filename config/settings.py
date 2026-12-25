@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "history",
     "rules",
     "spending",
+    "mail",
     "demo",  # Only old migrations. See demo/apps.py.
 ]
 
@@ -78,6 +79,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "spending.context.waiting_for_me",
+                "config.pages.about_the_site",
             ]
         },
     }
@@ -104,6 +106,27 @@ DATABASES["owner"]["TEST"] = {
     "DEPENDENCIES": [],
 }
 
+# Email goes through Brevo when both values are there. Without them the
+# site works as before, and says that it cannot send email.
+SITE_URL = env(
+    "SITE_URL", default=f"https://{host}" if host else "http://localhost:8080"
+)
+BREVO_API_KEY = env("BREVO_API_KEY", default="")
+MAIL_FROM = env("EMAIL_FROM", default="")
+# For development: shows each email in the server's own window.
+MAIL_TO_SCREEN = DEBUG and env.bool("MAIL_TO_SCREEN", default=False)
+MAIL_ON = MAIL_TO_SCREEN or bool(BREVO_API_KEY and MAIL_FROM)
+MAIL_IN_BACKGROUND = True
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+    }
+    if MAIL_TO_SCREEN
+    else {"BACKEND": "mail.brevo.Brevo", "OPTIONS": {"key": BREVO_API_KEY}}
+}
+# Shown on the privacy page.
+CONTACT_EMAIL = env("CONTACT_EMAIL", default="")
+
 AUTH_USER_MODEL = "people.Person"
 AUTHENTICATION_BACKENDS = ["people.backend.PersonBackend"]
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # A link works for one day.
@@ -115,9 +138,11 @@ LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "Africa/Accra"
 USE_TZ = True
 STATIC_URL = "static/"
-# Nothing is uploaded yet. Without this, the test server looks for a
-# file at every address.
+# Receipts are kept in the database. Without this, the test server
+# looks for a file at every address.
 MEDIA_URL = "media/"
+FILE_UPLOAD_HANDLERS = ["config.uploads.SmallFiles"]
+DATA_UPLOAD_MAX_NUMBER_FILES = 2
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 if not DEBUG:

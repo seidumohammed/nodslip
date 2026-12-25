@@ -1,0 +1,8 @@
+<form class="decide long" method="post" action="{% url 'purchase' asked.pk %}" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <h2>Record the purchase</h2>
+  {% if asked.expired %}<p class="alert">The approval ran out on {{ asked.runs_out_at|date:"j F" }}. Record this only if it was bought before then.</p>{% endif %}
+  {% include "form_errors.html" with form=purchase_form %}
+  {% for field in purchase_form %}{% include "field.html" %}{% endfor %}
+  <div class="actions"><button class="button">Record purchase</button></div>
+</form>

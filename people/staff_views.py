@@ -1,5 +1,6 @@
 """Pages for administrators: departments, details and invitations."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
@@ -9,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import invitations, services
+from . import invitations, passwords, services
 from .forms import (
     DepartmentForm,
     DetailsForm,
@@ -118,7 +119,9 @@ def invite(request):
         form,
         "Invite a colleague",
         "Make the link",
-        "You get a link to send them yourself. Nodslip sends no email.",
+        "You get a link to send them yourself."
+        if not settings.MAIL_ON
+        else "On the next page you can email the link, or copy it.",
     )
 
 
@@ -147,6 +150,12 @@ def invitation(request, key):
 
 def change_invitation(request, found):
     try:
+        if "email" in request.POST and settings.MAIL_ON:
+            invitations.send_by_email(request.user, found)
+            messages.success(
+                request, f"The invitation is on its way to {found.email}."
+            )
+            return redirect("invitation", key=found.pk)
         if "cancel" in request.POST:
             invitations.cancel(request.user, found)
             messages.success(request, "The invitation was cancelled.")
@@ -182,7 +191,11 @@ def join(request, token):
     form = JoinForm(found, posted(request))
     if form.is_valid():
         try:
-            person = invitations.join(found, form.cleaned_data["password"])
+            person = invitations.join(
+                found,
+                form.cleaned_data["password"],
+                by_email=invitations.was_emailed(token),
+            )
         except PeopleError:
             return redirect("join", token=token)  # It explains why.
         except EmailTakenError:
@@ -193,6 +206,7 @@ def join(request, token):
             )
         else:
             login(request, person)
+            passwords.ask_to_confirm(person)
             messages.success(request, f"Welcome to {found.company}.")
             return redirect("requests")
     return render(

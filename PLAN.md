@@ -129,7 +129,7 @@ Every rule that matches is used. Repeated steps are joined, and the order is alw
 | Database | PostgreSQL | Row locks, checks, triggers and separate database users carry the most important rules |
 | Styling | Plain CSS with shared variables | A small set of components, and no build step |
 | Reminders | A Django command that is safe to run twice | Only emails need it. Celery and Redis are already shown elsewhere |
-| Files | Quotes and receipts kept in PostgreSQL, 2 MB each | Render's free server does not keep files, and small files are saved together with the request |
+| Files | Receipts kept in PostgreSQL, 2 MB each | Render's free server does not keep files, and small files are saved together with the request |
 | Tests | pytest, and Playwright for real browser journeys | Approval needs several people in turn, which is best tested as a journey |
 | Hosting | One Docker image on Render, database on Neon | The same as Tidebill, so there is little new to learn |
 
@@ -184,7 +184,7 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 
 - The live site was a demo until step 5. Its copies were deleted in the same update that opened sign-up.
 - The privacy page asks people to write on GitHub with questions, because there is no contact address yet.
-- Emails are not confirmed, because no email is sent yet. Someone could sign up with an address that is not theirs. This must be solved before companies rely on it.
+- Since stage 8, emails are confirmed by a link, once the site can send email. Someone can still sign up with an address that is not theirs, but then gets no emails about work.
 - Sign-up says when an email already has an account. A site that can send email can hide this, and this one cannot yet.
 - At most 20 companies can join in an hour, against automatic sign-ups.
 - Until a company publishes its first rules, its administrator may give roles to themselves. A small company may have nobody else, and nothing can be approved yet. After that it takes a second administrator. Every appointment is in the history.
@@ -193,10 +193,10 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - Before the rules start, the app shows who could not ask for what. In a company of two, the owner has nobody to ask. The company may start anyway, except when nobody at all could ask.
 - A role that falls empty later stops requests that need it. They are shown as stuck.
 - Nobody can approve their own request, whatever roles they hold. A company needs at least two people.
-- An administrator makes a link for someone who forgot their password. It works once, for one day, and the history records it. An administrator could use such a link themselves, so the owner's old password stops working and they notice. Sending email will solve this. Until then, an only administrator who forgets their password is locked out.
+- An administrator makes a link for someone who forgot their password. It works once, for one day, and the history records it. An administrator could use such a link themselves, so the owner's old password stops working and they notice. Since stage 8 people can ask for a link by email themselves. While email is not set up, an only administrator who forgets their password is locked out.
 - Closing a company deletes everything, including the approval history. So it takes 14 days, everyone sees a message, and any administrator or holder of a company role can stop it. The database refuses a shorter notice. Someone who is alone in a company can delete it at once.
 - There is no timer. A visit to the site after the 14 days does the deleting. Database backups keep a copy for as long as the host keeps them.
-- A company cannot download its data yet. CSV files come in stage 8.
+- Finance and the chief executive can download every request as a CSV file (stage 8). Receipts, budgets and the history are not in it.
 - An invitation link works once, for seven days. Whoever opens it first can join in that name, so the administrator sends it privately. Links stop working when any administrator leaves or loses the job.
 
 ## Changing the rules (stage 7)
@@ -205,7 +205,20 @@ Decided on 25 December 2026: Nodslip becomes a real product that anyone can join
 - The trial covers the last 365 days and at most 500 requests. It leaves out steps for a budget with too little left, because the money left at that time was different.
 - A company can have at most 30 rules.
 - Rules that are being edited are not saved. Closing the page loses them.
-- Telling people about a move happens on their own pages until stage 8 adds email.
+- People see a move on their own pages, and since stage 8 also by email.
+
+## After the yes (stage 8)
+
+- One request has one purchase. The person who asked records the amount, the day and the receipts. If they have left, finance does it.
+- Nobody can record more than was approved. The difference needs a new request.
+- The day must lie within the approval. Something bought in time may be recorded late, even if that puts the budget over, because the money is gone.
+- What was not spent goes back at once. The person asking can also give up an approved request, which frees all of it.
+- The finance lead, the finance director or the chief executive checks each purchase, but never their own. Until then the person can correct it, and the history keeps each version.
+- Receipts are PDF, JPEG or PNG, 2 MB each and five for each purchase. A company can keep 50 MB and the whole site 300 MB, because the free database is small.
+- Reports use the same quarter as the budgets: the one in which the purchase was needed.
+- Ordinary staff see the totals of their own department. Types, suppliers and the CSV file are for finance, the chief executive and department heads, because a supplier's total can give away a single request.
+- An email can arrive twice if the site stops at the wrong moment. It is never lost.
+- Left out: quotes attached to a request, reading receipts automatically, and returning goods after finance has checked.
 
 ## Design
 

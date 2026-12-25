@@ -1,0 +1,10 @@
+{% load nodslip %}
+<section class="card-box wide">
+  <h2>{{ title }}</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="{{ title }}">
+  <table>
+    <thead><tr><th scope="col">{{ first }}</th><th scope="col" class="amount">Budget</th><th scope="col" class="amount">Spent</th><th scope="col" class="amount">Promised</th><th scope="col" class="amount">Left</th></tr></thead>
+    <tbody>{% for line in lines %}<tr><th scope="row">{{ line.name }}</th><td class="amount">{{ line.budget|short }}</td><td class="amount">{{ line.spent|short }}</td><td class="amount">{{ line.promised|short }}</td><td class="amount">{{ line.left|short }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>

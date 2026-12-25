@@ -1,5 +1,6 @@
 """Pages that need no account."""
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -24,6 +25,14 @@ def home(request):
     if request.user.is_authenticated:
         return my_requests(request)
     return render(request, "welcome.html")
+
+
+def about_the_site(request):
+    """What every page may need to know about this server."""
+    return {
+        "mail_on": settings.MAIL_ON,
+        "contact_email": settings.CONTACT_EMAIL,
+    }
 
 
 @login_not_required

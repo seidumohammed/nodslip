@@ -4,6 +4,7 @@ Every request goes through the same functions the website uses, so the
 sample history is real history.
 """
 
+from base64 import b64decode
 from datetime import timedelta
 from uuid import uuid4
 
@@ -19,6 +20,12 @@ from rules.services import publish
 from rules.starting import STARTING_RULES, TWO_PEOPLE_ABOVE
 from spending import services
 from spending.budgets import Quarter, set_budget
+from spending.purchases import (
+    add_receipt,
+    check_purchase,
+    record_purchase,
+    version_of,
+)
 from spending.routes import next_step, route_of
 
 COMPANY = "Larkfield Studio"
@@ -119,6 +126,20 @@ REQUESTS = [
      ""),
 ]  # fmt: skip
 
+# Days ago, title, cedis, whether there is a receipt, note, and what
+# finance said.
+PURCHASES = [
+    (43, "Client lunch for five", 640, True, "", "right"),
+    (37, "Radio headsets, set of six", 1150, True, "", "right"),
+    (12, "Van hire for the harbour show", 910, True, "", ""),
+    (9, "First aid course", 1500, False, "", "Please add the invoice."),
+]
+# The smallest picture there is. Enough to show a file in the list.
+RECEIPT = b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ"
+    "DwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
 
 @transaction.atomic
 def fill(company, password=None, tag=""):
@@ -162,6 +183,8 @@ def fill(company, password=None, tag=""):
     # Baaba left, and Kwame took over. Kofi is away this week.
     todo.append((now - timedelta(days=30), "leave", "Baaba", "Kwame"))
     todo.append((now - timedelta(days=1), "away", "Kofi", "Esi"))
+    for days, *bought in PURCHASES:
+        todo.append((now - timedelta(days=days), "buy", None, bought))
     # Yaw wants to know more about the smoke machine.
     todo.append((now - timedelta(days=2), "question", "Yaw", "Smoke machine"))
     by_first_name = {name.split()[0]: p for name, p in people.items()}
@@ -200,6 +223,8 @@ def fill(company, password=None, tag=""):
             )
             text = "Could we hire one again from someone else?"
             services.ask(by_first_name[key], request, text, at=at)
+        elif step == "buy":
+            buy(company, people, row, at)
         elif step == "ask":
             ask(people[row[0]], key, row, at)
         else:
@@ -237,6 +262,27 @@ def ask(person, key, row, at):
     draft = services.save_draft(person, key, contents, at)
     if ending != "draft":
         services.send(person, draft, at)
+
+
+def buy(company, people, row, at):
+    title, cedis, has_receipt, note, answer_ = row
+    request = services.SpendRequest.objects.get(company=company, title=title)
+    person = request.requester
+    record_purchase(
+        person, request, cedis * 100, timezone.localdate(at), note, at
+    )
+    if has_receipt:
+        add_receipt(person, request, "receipt.png", RECEIPT, at)
+    if answer_:
+        why = "" if answer_ == "right" else answer_
+        request.refresh_from_db()
+        check_purchase(
+            people[HOLDERS[Role.FINANCE_LEAD]],
+            request,
+            version_of(request),
+            why,
+            at + timedelta(hours=3),
+        )
 
 
 def finish(person, key, row, at):

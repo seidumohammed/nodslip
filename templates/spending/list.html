@@ -6,6 +6,7 @@
   <h1>My requests</h1>
   <a class="button" href="{% url 'new' %}">New request</a>
 </div>
+{% if mail_on and not user.email_confirmed_at %}<p class="notice warning">Your email address is not confirmed yet. <a href="{% url 'account' %}">Confirm it</a> to hear when a request needs you.</p>{% endif %}
 {% if setup %}{% include "rules/setup.html" %}{% endif %}
 {% include "spending/moved.html" with explain="Everyone is asked again." %}
 {% if tabs.0.2 %}
@@ -23,6 +24,8 @@
       <a href="{% url 'request' item.pk %}">{{ item.title }}</a>
       <p>{{ item.reference }}{% if item.supplier %}, {{ item.supplier }}{% endif %}</p>
       {% if item.pk in to_answer %}<p class="alert">Someone asked you a question</p>{% endif %}
+      {% if item.pk in sent_back %}<p class="alert">Finance sent this purchase back</p>{% endif %}
+      {% if item.shown_status == "approved" %}<p>Buy it by {{ item.runs_out_at|date:"j F" }}, then record it here</p>{% endif %}
     </div>
     <p class="amount">{{ item.amount_pesewas|cedis }}</p>
     {% include "spending/status.html" with status=item.shown_status label=item.shown_label %}

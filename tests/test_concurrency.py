@@ -19,13 +19,29 @@ from rules.changing import change_rules
 from rules.models import RuleSet
 from rules.services import publish
 from rules.starting import STARTING_RULES, starting_rules
-from spending import services
+from spending import purchases, services
 from spending.audit import problems
 from spending.budgets import BudgetError, Quarter, room_for, set_budget
 from spending.models import SpendRequest
+from spending.purchases import (
+    add_receipt,
+    check_purchase,
+    record_purchase,
+    remove_receipt,
+    version_of,
+)
 from spending.services import RequestError
 
-from .conftest import BOTH, contents, draft, make_company, sent, soon
+from .conftest import (
+    BOTH,
+    PNG,
+    bought,
+    contents,
+    draft,
+    make_company,
+    sent,
+    soon,
+)
 
 pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
 WORKERS = 6
@@ -100,7 +116,10 @@ def test_withdrawing_while_the_manager_approves(studio):
             lambda: services.decide(studio.manager, request, "approved"),
         ]
     )
-    assert about_requests() == 2
+    # An approved request can be given up too, so both orders are fine.
+    request.refresh_from_db()
+    assert (request.status, request.approved_at) == ("withdrawn", None)
+    assert about_requests() in (2, 3)
     assert problems(studio.company) == []
 
 
@@ -371,3 +390,79 @@ def test_changing_and_moving_at_once(studio):
     request.refresh_from_db()
     assert (request.revision, request.rule_set.version) == (2, 2)
     assert problems(studio.company) == []
+
+
+def approved(studio):
+    request = sent(studio.ama)
+    services.decide(studio.manager, request, "approved")
+    return request
+
+
+def test_recording_a_purchase_twice_at_once(studio):
+    request = approved(studio)
+    today = timezone.localdate()
+    at_the_same_moment(
+        [lambda: record_purchase(studio.ama, request, 400_00, today)] * 4
+    )
+    assert Entry.objects.filter(action="bought").count() == 1
+    assert problems(studio.company) == []
+
+
+def test_buying_and_giving_up_at_once(studio):
+    request = approved(studio)
+    today = timezone.localdate()
+    results = at_the_same_moment(
+        [
+            lambda: record_purchase(studio.ama, request, 400_00, today),
+            lambda: services.withdraw(studio.ama, request),
+        ]
+    )
+    assert sum(isinstance(r, RequestError) for r in results) == 1
+    assert problems(studio.company) == []
+
+
+def test_a_receipt_changes_while_finance_checks(studio):
+    """Finance never agrees to files it has not seen."""
+    request = bought(studio.ama)
+    seen = version_of(request)
+    receipt = request.receipts.get()
+    results = at_the_same_moment(
+        [
+            lambda: check_purchase(studio.finance, request, seen),
+            lambda: remove_receipt(studio.ama, request, receipt.pk),
+        ]
+    )
+    assert sum(isinstance(r, RequestError) for r in results) == 1
+    assert problems(studio.company) == []
+
+
+def test_the_budget_drops_while_a_purchase_is_recorded(studio):
+    request = approved(studio)
+    quarter = Quarter.of(request.needed_on)
+    today = timezone.localdate()
+    at_the_same_moment(
+        [
+            lambda: record_purchase(studio.ama, request, 420_00, today),
+            lambda: set_budget(
+                studio.director, studio.department, quarter, 420_00, "Less."
+            ),
+        ]
+    )
+    room = room_for(studio.department, request.needed_on)
+    assert (room.spent, room.left) == (420_00, 0)
+    assert problems(studio.company) == []
+
+
+def test_two_receipts_at_once_do_not_pass_the_limit(studio, monkeypatch):
+    monkeypatch.setattr(purchases, "MOST_FILES", 2)
+    request = bought(studio.ama)
+    results = at_the_same_moment(
+        [
+            lambda n=n: add_receipt(
+                studio.ama, request, "a.png", PNG + bytes([n])
+            )
+            for n in range(3)
+        ]
+    )
+    assert sum(isinstance(r, RequestError) for r in results) == 2
+    assert request.receipts.count() == 2

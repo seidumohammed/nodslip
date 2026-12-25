@@ -109,6 +109,9 @@ class Person(AbstractBaseUser):
     is_active = models.BooleanField(default=True)
     # Looks after people and roles. Gives no power to approve.
     is_admin = models.BooleanField(default=False)
+    # Set when they open a link that was sent to the address.
+    email_confirmed_at = models.DateTimeField(null=True, blank=True)
+    wants_email = models.BooleanField(default=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]

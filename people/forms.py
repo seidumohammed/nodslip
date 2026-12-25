@@ -225,6 +225,13 @@ class SignUpForm(PasswordForm):
         return self.cleaned_data["email"].lower()
 
 
+class ForgotForm(PlainForm):
+    email = forms.EmailField(
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "username"}),
+    )
+
+
 class DepartmentForm(PlainForm):
     name = words("Name", 80, "off")
 

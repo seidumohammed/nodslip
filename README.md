@@ -4,7 +4,7 @@ Staff ask to spend company money, the right people decide, and everything is rec
 
 **Live site:** https://nodslip.onrender.com. Anyone can create a company there. The free server may need a minute to wake up.
 
-Stages 1 to 7 of 9 are finished. Companies sign up, invite their staff, set budgets, and start and change their own approval rules. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+Stages 1 to 8 of 9 are finished. Companies sign up, invite their staff, set budgets, choose their approval rules, record what was bought and see where the money went. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 
@@ -31,10 +31,15 @@ Stages 1 to 7 of 9 are finished. Companies sign up, invite their staff, set budg
 - Moving waiting requests to newer rules, on purpose and with a reason. Everyone is asked again and told why
 - Company sign-up, invitations by link, password links from an administrator, and closing a company, which deletes its data
 - A page that says plainly what is kept and who sees it
+- Recording what was bought, with photos or PDFs of the receipts. What was not spent goes back to the budget
+- Finance checks each purchase, or sends it back with a reason
+- Emails when a request needs you, when yours is answered, after three working days, and before an approval runs out. Also for forgotten passwords and invitations
+- Reports by quarter or year: budget, spent, promised and left, by department, type and supplier, and how long answers take
+- A CSV file of the requests, for finance and department heads
 - A history that the website's own database user cannot change
 - A command that finds damage to the history
 
-Recording what was really bought comes in stage 8. Until then, "promised" means approved.
+Emails need two settings, described in [docs/go-live.md](docs/go-live.md). Without them everything else works.
 
 ## Design decisions
 
@@ -74,6 +79,13 @@ Recording what was really bought comes in stage 8. Until then, "promised" means 
 | A request gets its number when it is sent | Deleted drafts leave no gaps |
 | A new request's key is made with the empty form | Pressing the button twice finds the first request and does not create a second |
 | Drafts have no history | They are private notes until they are sent |
+| An email is saved in the same transaction as the change it is about | There is never an email about something that did not happen, and none is lost when the site stops |
+| The text of an email is written when it is sent | An email that is no longer true is dropped, and no working link is stored |
+| Work emails go only to confirmed addresses | Someone who mistypes an address does not send company matters to a stranger |
+| The type of a receipt is read from the file itself | A name or a browser can say anything |
+| Finance checks the version they opened | Nobody agrees to a receipt they did not see |
+| The website can delete a receipt's file but not its record | A wrong file can go, and the history still shows that it existed |
+| Reports read the same requests as the budgets | The two can never show different numbers |
 | Someone who may not see a request gets "not found" | The answer does not reveal that it exists |
 
 **An honest limit:** someone who owns the database can switch the protections off and rebuild the whole chain. The history makes changes detectable, not impossible.

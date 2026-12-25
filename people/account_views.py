@@ -1,5 +1,6 @@
 """Pages for passwords and for closing a company."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
@@ -11,7 +12,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import closing, passwords
-from .forms import ChangePasswordForm, CloseForm, NewPasswordForm, SignInForm
+from .forms import (
+    ChangePasswordForm,
+    CloseForm,
+    ForgotForm,
+    NewPasswordForm,
+    SignInForm,
+)
 from .middleware import closed
 from .models import Person
 from .services import PeopleError
@@ -50,6 +57,71 @@ def password_link(request, key):
     link = request.build_absolute_uri(reverse("reset", args=args))
     return render(
         request, "people/password_link.html", {"person": found, "link": link}
+    )
+
+
+@require_POST
+def emails(request):
+    """Turn emails about work on or off."""
+    wanted = "wants_email" in request.POST
+    Person.objects.filter(pk=request.user.pk).update(wants_email=wanted)
+    messages.success(
+        request,
+        "You will get emails about your work."
+        if wanted
+        else "You will get no more emails about your work.",
+    )
+    return redirect("account")
+
+
+@require_POST
+def send_confirm(request):
+    if not settings.MAIL_ON:
+        raise Http404
+    if passwords.ask_to_confirm(request.user):
+        messages.success(
+            request, f"An email is on its way to {request.user.email}."
+        )
+    elif not request.user.email_confirmed_at:
+        messages.error(request, "You asked a few times. Try in an hour.")
+    return redirect("account")
+
+
+@never_cache
+@login_not_required
+def confirm_email(request, token):
+    """Needs a press of the button.
+
+    Some email programs open every link to look for dangers. Opening
+    alone must not confirm an address its owner never wrote down.
+    """
+    found = passwords.to_confirm(token)
+    if found is None:
+        return problem(request, 404)
+    if request.method == "POST":
+        passwords.confirm(found)
+        messages.success(request, "Your email address is confirmed.")
+        return redirect(
+            "requests" if request.user.is_authenticated else "sign-in"
+        )
+    return render(request, "people/confirm.html", {"person": found})
+
+
+@never_cache
+@login_not_required
+def forgot(request):
+    """The answer is the same whether or not the address is known."""
+    if not settings.MAIL_ON:
+        raise Http404
+    form = ForgotForm(posted(request))
+    sent = form.is_valid()
+    if sent:
+        passwords.ask_for_link(form.cleaned_data["email"])
+    return render(
+        request,
+        "people/forgot.html",
+        {"form": form, "sent": sent},
+        status=422 if form.errors else 200,
     )
 
 

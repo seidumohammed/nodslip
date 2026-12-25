@@ -16,6 +16,7 @@ from .workdays import after_working_days
 SPLIT_DAYS = 30
 LATE_DAYS = 3  # Working days.
 Status = SpendRequest.Status
+AGREED = [Status.APPROVED, Status.BOUGHT]
 
 
 @dataclass
@@ -206,11 +207,11 @@ def purchase_facts(
         sent = SpendRequest.objects.filter(supplier=supplier).exclude(
             pk=itself
         )
-        used = sent.filter(status=Status.APPROVED).exists()
+        used = sent.filter(status__in=AGREED).exists()
         earlier = sum(
             sent.filter(
                 requester=requester,
-                status__in=[Status.WAITING, Status.APPROVED],
+                status__in=[Status.WAITING, *AGREED],
                 sent_at__gt=now - timedelta(days=SPLIT_DAYS),
             ).values_list("amount_pesewas", flat=True)
         )

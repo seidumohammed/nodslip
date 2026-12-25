@@ -1,0 +1,18 @@
+# Reminder emails need the site to be awake, and a free site sleeps when
+# nobody uses it. A visit on working mornings wakes it up. GitHub stops
+# this after 60 days without a change to the repository.
+name: Wake the site
+
+on:
+  schedule:
+    - cron: "10 8 * * 1-5" # Accra uses UTC all year.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visit:
+    if: github.repository == 'seidumohammed/nodslip'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 5 --retry-all-errors --max-time 120 -o /dev/null https://nodslip.onrender.com/sign-in

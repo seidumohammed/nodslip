@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Purchases{% endblock %}
+{% block main %}
+<div class="heading"><h1>Purchases</h1></div>
+<nav class="tabs" aria-label="Show">
+  {% for value, label, count in tabs %}
+  <a href="{% url 'purchases' %}{% if value %}?show={{ value }}{% endif %}"{% if value == wanted %} aria-current="page"{% endif %}>{{ label }} <span>{{ count }}</span></a>
+  {% endfor %}
+</nav>
+{% if purchases %}
+<ul class="rows plain-rows">
+  {% for item in purchases %}
+  <li>
+    <div class="what">
+      {% if wanted == "open" %}<strong>{{ item.reference }}, {{ item.requester.name }}</strong>
+      <p>{{ item.supplier }}. Held until {{ item.runs_out_at|date:"j F" }}</p>
+      {% else %}<a href="{% url 'request' item.pk %}">{{ item.title }}</a>
+      <p>{{ item.reference }}, {{ item.requester.name }}, {{ item.supplier }}. Bought on {{ item.bought_on|date:"j F" }}</p>
+      {% if not item.files %}<p class="alert">No receipt</p>{% endif %}{% endif %}
+    </div>
+    <p class="amount">{% if wanted == "open" %}{{ item.amount_pesewas|cedis }}{% else %}{{ item.spent_pesewas|cedis }}{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">{% if wanted == "open" %}Every approved request was bought, or its time ran out.{% elif wanted %}Nothing here.{% else %}Nothing to check. Purchases appear here when staff record them.{% endif %}</p>
+{% endif %}
+{% endblock %}

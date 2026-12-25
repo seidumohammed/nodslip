@@ -4,8 +4,9 @@
 {% else %}
 <p class="total">{{ room.left|cedis }} <span class="unit">left{% if room.budget %} of {{ room.amount|short }}{% endif %}</span></p>
 {% endif %}
-<svg class="bar{% if room.share >= close %} full{% endif %}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ room.share }}" height="10"/></svg>
+<svg class="bar{% if room.share >= close %} full{% endif %}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ room.share }}" height="10"/>{% if room.spent_share %}<rect class="spent" width="{{ room.spent_share }}" height="10"/>{% endif %}</svg>
 <dl>
+  <div><dt>Spent</dt><dd>{{ room.spent|cedis }}</dd></div>
   <div><dt>Promised</dt><dd>{{ room.promised|cedis }}</dd></div>
   <div><dt>Waiting</dt><dd>{{ room.waiting|cedis }}</dd></div>
 </dl>

@@ -8,7 +8,7 @@ from people import staff_views as staff
 from people import views as people
 from rules import change_views as rules
 from rules import views as first_rules
-from spending import budget_views, views
+from spending import budget_views, purchase_views, report_views, views
 
 from . import pages
 
@@ -32,6 +32,8 @@ urlpatterns = [
     path(
         "budgets/<int:key>/<str:quarter>", budget_views.budget, name="budget"
     ),
+    path("reports", report_views.reports, name="reports"),
+    path("reports/file", report_views.download, name="download"),
     path("away", people.away, name="away"),
     path("away/<int:key>/cancel", people.cancel_deputy, name="cancel-deputy"),
     path("people", people.people, name="people"),
@@ -48,7 +50,11 @@ urlpatterns = [
         name="password-link",
     ),
     path("reset/<str:who>/<str:token>", account.reset, name="reset"),
+    path("forgot", account.forgot, name="forgot"),
+    path("confirm/<str:token>", account.confirm_email, name="confirm-email"),
     path("account", account.account, name="account"),
+    path("account/confirm", account.send_confirm, name="send-confirm"),
+    path("account/emails", account.emails, name="emails"),
     path("company/close", account.close, name="close"),
     path("company/keep", account.keep, name="keep"),
     path("departments/new", staff.department, name="new-department"),
@@ -66,6 +72,26 @@ urlpatterns = [
     path("requests/<uuid:key>/decide", views.decide, name="decide"),
     path("requests/<uuid:key>/ask", views.ask, name="ask"),
     path("requests/<uuid:key>/reply", views.reply, name="reply"),
+    path(
+        "requests/<uuid:key>/purchase", purchase_views.record, name="purchase"
+    ),
+    path(
+        "requests/<uuid:key>/receipts",
+        purchase_views.add_receipt,
+        name="add-receipt",
+    ),
+    path(
+        "requests/<uuid:key>/receipts/<int:receipt>",
+        purchase_views.receipt,
+        name="receipt",
+    ),
+    path(
+        "requests/<uuid:key>/receipts/<int:receipt>/remove",
+        purchase_views.remove_receipt,
+        name="remove-receipt",
+    ),
+    path("requests/<uuid:key>/check", purchase_views.check, name="check"),
+    path("purchases", purchase_views.purchases_list, name="purchases"),
     path("sign-in", people.sign_in, name="sign-in"),
     path("sign-up", people.sign_up, name="sign-up"),
     # The live site was a demo at this address until December 2026.

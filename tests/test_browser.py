@@ -4,16 +4,28 @@ Uses the Chrome that is already installed.
 """
 
 import os
+from base64 import b64decode
 
 import pytest
 from django.utils import timezone
 from playwright.sync_api import Error, expect, sync_playwright
 
-from people.models import Person
+from people.models import Person, RoleHolder
+from spending import services
 from spending.audit import problems
 from spending.budgets import Quarter
+from spending.purchases import LARGEST_FILE
 
-from .conftest import BOTH, PASSWORD, make_company, sent, signed_in, soon
+from .conftest import (
+    BOTH,
+    PASSWORD,
+    PNG,
+    bought,
+    make_company,
+    sent,
+    signed_in,
+    soon,
+)
 from .test_setup import founded, holds_everything, joined
 
 pytestmark = pytest.mark.django_db(databases=BOTH, transaction=True)
@@ -136,8 +148,12 @@ def test_ask_and_approve(studio, visit, size, scripts):
 @pytest.mark.parametrize("size", SIZES)
 def test_no_page_is_wider_than_the_screen(studio, visit, size):
     request = sent(studio.ama, title="A" * 120, amount_pesewas=30_000_00)
+    paid = bought(studio.ama, title="B" * 120, needed_on=soon())
     studio.manager.is_admin = True
     studio.manager.save()
+    RoleHolder.objects.filter(role="finance_lead").update(
+        person=studio.manager
+    )
     page = visit("manager", size)
     for address in [
         "/",
@@ -151,12 +167,80 @@ def test_no_page_is_wider_than_the_screen(studio, visit, size):
         f"/people/{studio.ama.pk}",
         "/posts/role:it_lead",
         f"/requests/{request.pk}",
+        f"/requests/{paid.pk}",
+        "/purchases",
+        "/purchases?show=open",
+        "/reports",
+        f"/reports?period={soon().year}",
+        "/account",
     ]:
         assert page.goto(address).ok, address
         extra = page.evaluate(
             "document.documentElement.scrollWidth - innerWidth"
         )
         assert extra <= 0, address
+
+
+def a_photo(page, width=3000, height=2400):
+    """A noisy picture, so that it is as large as a real photo."""
+    data = page.evaluate(
+        """([width, height]) => {
+            const canvas = document.createElement("canvas");
+            [canvas.width, canvas.height] = [width, height];
+            const paper = canvas.getContext("2d");
+            const image = paper.createImageData(width, height);
+            for (let i = 0; i < image.data.length; i++)
+                image.data[i] = i % 4 === 3 ? 255 : Math.random() * 60 + 150;
+            paper.putImageData(image, 0, 0);
+            return canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+        }""",
+        [width, height],
+    )
+    return b64decode(data)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("scripts", [True, False])
+def test_buying_a_receipt_and_the_check(studio, visit, size, scripts):
+    request = sent(studio.ama)
+    services.decide(studio.manager, request, "approved")
+    ama = visit("ama", size, java_script_enabled=scripts)
+    ama.goto(f"/requests/{request.pk}")
+    if scripts:
+        photo = a_photo(ama)
+        assert len(photo) > LARGEST_FILE
+        ama.get_by_label("Receipt").set_input_files(
+            {"name": "IMG 1.JPG", "mimeType": "image/jpeg", "buffer": photo}
+        )
+    ama.get_by_label("What it cost").fill("400")
+    ama.get_by_role("button", name="Record purchase").click()
+    expect(ama.get_by_role("status")).to_contain_text("Recorded")
+    if not scripts:
+        ama.get_by_label("Add a receipt").set_input_files(
+            {"name": "IMG 1.jpg", "mimeType": "image/png", "buffer": PNG}
+        )
+        ama.get_by_role("button", name="Add receipt").click()
+    expect(ama.get_by_role("link", name="IMG 1.jpg")).to_be_visible()
+
+    finance = visit("finance", size, java_script_enabled=scripts)
+    finance.get_by_role("link", name="Purchases 1").click()
+    finance.get_by_role("link", name="Cable covers").click()
+    finance.get_by_label("What is missing").fill("Which shop?")
+    finance.get_by_role("button", name="Send back").click()
+
+    ama.goto("/")
+    expect(ama.locator(".alert")).to_contain_text("sent this purchase back")
+    ama.get_by_role("link", name="Cable covers").click()
+    ama.get_by_text("Correct the purchase").click()
+    ama.get_by_label("Note for finance").fill("The one on the corner.")
+    ama.get_by_role("button", name="Save correction").click()
+
+    finance.goto(f"/requests/{request.pk}")
+    finance.get_by_role("button", name="It is right").click()
+    expect(finance.get_by_role("status")).to_contain_text("is checked")
+    finance.goto("/reports?period=" + Quarter.of(soon()).key)
+    expect(finance.locator(".figures")).to_contain_text("400")
+    assert problems(studio.company) == []
 
 
 def test_asking_with_the_keyboard_alone(studio, visit):

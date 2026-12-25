@@ -1,0 +1,36 @@
+{% load nodslip %}
+  <h2>What was bought</h2>
+  {% if asked.review == "sent_back" and sent_back_entry %}<p class="notice warning">{{ sent_back_entry.actor.name }} sent this back: {{ sent_back_entry.details.why }}</p>{% endif %}
+  <dl>
+    <div><dt>Spent</dt><dd>{{ asked.spent_pesewas|cedis }}{% if left_over %}. {{ left_over|cedis }} went back to the budget{% endif %}</dd></div>
+    <div><dt>Bought on</dt><dd>{{ asked.bought_on|date:"j F Y" }}</dd></div>
+    {% if note %}<div><dt>Note</dt><dd>{{ note }}</dd></div>{% endif %}
+    <div><dt>Finance</dt><dd>{% if asked.review == "checked" %}Checked by {{ asked.checked_by.name }}{% elif asked.review == "sent_back" %}Sent back{% else %}Not checked yet{% endif %}</dd></div>
+  </dl>
+  <h3>Receipts</h3>
+  {% if asked.receipts.all %}
+  <ul class="files">
+    {% for receipt in asked.receipts.all %}
+    <li><a href="{% url 'receipt' asked.pk receipt.pk %}"{% if receipt.kind != "application/pdf" %} target="_blank" rel="noopener"{% endif %}>{{ receipt.name }}</a>
+      {% if records %}<form method="post" action="{% url 'remove-receipt' asked.pk receipt.pk %}">{% csrf_token %}<button class="link danger" aria-label="Remove {{ receipt.name }}">Remove</button></form>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>No receipt yet.</p>{% endif %}
+  {% if records %}
+  {% if room_for_files %}
+  <form method="post" action="{% url 'add-receipt' asked.pk %}" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% for field in receipt_form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button quiet">Add receipt</button></div>
+  </form>
+  {% endif %}
+  <details{% if correcting %} open{% endif %}>
+    <summary>Correct the purchase</summary>
+    <form method="post" action="{% url 'purchase' asked.pk %}" novalidate>
+      {% csrf_token %}
+      {% include "form_errors.html" with form=purchase_form %}
+      {% for field in purchase_form %}{% include "field.html" %}{% endfor %}
+      <div class="actions"><button class="button quiet">Save correction</button></div>
+    </form>
+  </details>
+  {% endif %}

@@ -111,6 +111,61 @@ class BudgetsForm(forms.Form):
         }
 
 
+class PurchaseForm(forms.Form):
+    """What was bought. The receipt can follow later."""
+
+    spent_pesewas = AmountField(
+        label="What it cost, in cedis (GH₵)",
+        help_text="The whole amount you paid.",
+    )
+    bought_on = forms.DateField(label="Bought on", widget=DATE)
+    receipt = forms.FileField(
+        label="Receipt",
+        required=False,
+        help_text="A photo or a PDF, up to 2 MB. You can add more later.",
+        widget=forms.FileInput(
+            attrs={"accept": ".pdf,.jpg,.jpeg,.png", "data-shrink": ""}
+        ),
+    )
+    note = forms.CharField(
+        label="Note for finance",
+        max_length=500,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Leave this empty, or say why there is no receipt.",
+    )
+
+    use_required_attribute = False
+
+    def __init__(self, *args, correcting=False, **kwargs):
+        super().__init__(*args, label_suffix="", **kwargs)
+        for field in self.fields.values():
+            field.error_messages["required"] = "Fill this in."
+        if correcting:  # Files have a form of their own by then.
+            del self.fields["receipt"]
+
+
+class ReceiptForm(forms.Form):
+    receipt = forms.FileField(
+        label="Add a receipt",
+        help_text="A photo or a PDF, up to 2 MB.",
+        error_messages={"required": "Choose a file first."},
+        widget=forms.FileInput(
+            attrs={"accept": ".pdf,.jpg,.jpeg,.png", "data-shrink": ""}
+        ),
+    )
+
+    use_required_attribute = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, label_suffix="", **kwargs)
+
+
+class CheckForm(forms.Form):
+    version = forms.CharField(max_length=16)
+    why = forms.CharField(max_length=500, required=False)
+
+
 class DecisionForm(forms.Form):
     outcome = forms.ChoiceField(
         choices=[("approved", "Approve"), ("refused", "Refuse")]

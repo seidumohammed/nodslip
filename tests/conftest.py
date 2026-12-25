@@ -13,13 +13,26 @@ from people.models import Department, Person, Role, RoleHolder
 from people.services import create_company
 from rules.services import publish
 from rules.starting import STARTING_RULES, TWO_PEOPLE_ABOVE
-from spending import services
+from spending import purchases, services
 from spending.budgets import Quarter, set_budget
 from spending.models import SpendRequest
 from spending.routes import next_step, route_of
 
 PASSWORD = "a-long-test-password"
 BOTH = ["default", "owner"]
+
+
+def pytest_collection_modifyitems(items):
+    """Every test asks for both database users.
+
+    With only the website's user, no test database is made, and the
+    tests would quietly use the one for development.
+    """
+    for item in items:
+        mark = item.get_closest_marker("django_db")
+        if mark and "databases" not in mark.kwargs:
+            both = pytest.mark.django_db(databases=BOTH, **mark.kwargs)
+            item.add_marker(both, append=False)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -44,11 +57,16 @@ def fast_and_isolated(settings):
     }
     settings.SESSION_COOKIE_SECURE = settings.CSRF_COOKIE_SECURE = False
     cache.clear()  # Wrong passwords are counted in the cache.
+    settings.MAIL_ON = False  # Whatever the .env file says.
 
 
 @pytest.fixture(scope="session")
 def django_db_setup(django_db_setup, django_db_blocker):
     """Let go of the test database, so its owner can remove it."""
+    for name in BOTH:
+        used = connections[name].settings_dict["NAME"]
+        if not used.startswith("test_"):
+            pytest.exit(f"These tests would use the database {used}.", 1)
     yield
     with django_db_blocker.unblock():
         connections["default"].close()
@@ -167,6 +185,19 @@ def approve_all(request):
             step.person, request, "approved", step=step.position
         )
     return asked
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"picture"
+
+
+def bought(person, pesewas=400_00, **changes):
+    """Asked, approved and recorded, with one receipt."""
+    request = sent(person, **changes)
+    approve_all(request)
+    today = timezone.localdate()
+    request = purchases.record_purchase(person, request, pesewas, today)
+    purchases.add_receipt(person, request, "receipt.png", PNG)
+    return request
 
 
 def signed_in(person):

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  <h1>Confirm your email</h1>
+  <p>{{ person.name }} at {{ person.company }} signs in with {{ person.email }}. If that is you, confirm it. Nodslip can then write to you when a request needs you.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions"><button class="button">Confirm my email</button></div>
+  </form>
+</div>
+{% endblock %}

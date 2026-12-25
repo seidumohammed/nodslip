@@ -12,10 +12,21 @@ from rules.models import RuleSet
 
 from .budgets import budget_facts
 from .models import Budget, Decision, SpendRequest
+from .purchases import file_facts
 from .services import facts
 
 # Requests sent before rules existed had one step, for the manager.
 FIRST_ROUTE = [["manager", ["every request"]]]
+
+
+PURCHASES = ["bought", "purchase corrected"]
+NO_PURCHASE = {
+    "spent_pesewas": None,
+    "bought_on": None,
+    "recorded_by": None,
+    "review": "",
+    "checked_by": None,
+}
 
 
 @dataclass
@@ -26,6 +37,7 @@ class Rebuilt:
     route: list = field(default_factory=list)
     decisions: list = field(default_factory=list)
     questions: dict = field(default_factory=dict)
+    receipts: dict = field(default_factory=dict)
 
 
 def rebuild(entries):
@@ -38,7 +50,11 @@ def rebuild(entries):
             route = details.pop("route", FIRST_ROUTE)
             details.setdefault("rules", 1)
             details.setdefault("counted_pesewas", details["amount_pesewas"])
-            found.state = details | {"status": "waiting", "approved_at": None}
+            found.state = (
+                details
+                | {"status": "waiting", "approved_at": None}
+                | NO_PURCHASE
+            )
             found.route += [[details["revision"], *step] for step in route]
         elif entry.action in Decision.Outcome.values:
             if details.get("final", True):
@@ -68,8 +84,28 @@ def rebuild(entries):
             ]
         elif entry.action == "replied":
             found.questions[details["question"]][3] = details["text"]
+        elif entry.action in PURCHASES:
+            found.state |= {
+                "status": "bought",
+                "spent_pesewas": details["spent_pesewas"],
+                "bought_on": details["bought_on"],
+                "recorded_by": entry.actor_id,
+                "review": "to_check",
+                "checked_by": None,
+            }
+        elif entry.action == "receipt added":
+            found.receipts[details.pop("receipt")] = details
+            found.state |= {"review": "to_check", "checked_by": None}
+        elif entry.action == "receipt removed":
+            del found.receipts[details["receipt"]]
+            found.state |= {"review": "to_check", "checked_by": None}
+        elif entry.action == "purchase checked":
+            found.state |= {"review": "checked", "checked_by": entry.actor_id}
+        elif entry.action == "purchase sent back":
+            found.state |= {"review": "sent_back", "checked_by": None}
         else:
             found.state["status"] = entry.action
+            found.state["approved_at"] = None
     found.decisions.sort(key=lambda decision: decision[:2])
     return found
 
@@ -78,7 +114,15 @@ def as_saved(request):
     """The same shape as `rebuild`, read from the tables."""
     return Rebuilt(
         state=facts(request)
-        | {"status": request.status, "approved_at": request.approved_at},
+        | {
+            "status": request.status,
+            "approved_at": request.approved_at,
+            "spent_pesewas": request.spent_pesewas,
+            "bought_on": request.bought_on and request.bought_on.isoformat(),
+            "recorded_by": request.recorded_by_id,
+            "review": request.review,
+            "checked_by": request.checked_by_id,
+        },
         route=[[s.revision, s.role, s.reasons] for s in request.steps.all()],
         decisions=sorted(
             (
@@ -104,6 +148,11 @@ def as_saved(request):
             ]
             for q in request.questions.all()
         },
+        receipts={
+            receipt.pk: file_facts(receipt.name, bytes(receipt.file.contents))
+            for receipt in request.receipts.all()
+            if hasattr(receipt, "file")
+        },
     )
 
 
@@ -116,7 +165,7 @@ def request_problems(company):
         status=SpendRequest.Status.DRAFT
     )
     for request in requests.select_related("rule_set").prefetch_related(
-        "steps", "decisions__step", "questions__answer"
+        "steps", "decisions__step", "questions__answer", "receipts__file"
     ):
         expected = rebuild(entries.pop(request.pk, []))
         saved = as_saved(request)
@@ -139,6 +188,7 @@ def request_problems(company):
                 ("steps", saved.route, expected.route),
                 ("decisions", saved.decisions, expected.decisions),
                 ("questions", saved.questions, expected.questions),
+                ("receipts", saved.receipts, expected.receipts),
             ]
             if one != other
         ]

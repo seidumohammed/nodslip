@@ -1,0 +1,7 @@
+{% load nodslip %}
+<ul class="bars">
+  {% for line in lines %}
+  <li><span>{{ line.name }}</span><strong>{{ line.spent|short }}</strong>
+    <svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="spent" width="{{ line.share }}" height="10"/></svg></li>
+  {% endfor %}
+</ul>

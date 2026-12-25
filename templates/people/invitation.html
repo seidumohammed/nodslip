@@ -10,12 +10,17 @@
   {% if ended %}
   <p class="notice error">This link ended on {{ invitation.ends_at|date:"j F Y" }}. Make a new one to send.</p>
   {% else %}
+  {% if mail_on %}
+  <p>Email the link to {{ invitation.email }}, or copy it and send it yourself.</p>
+  <form method="post">{% csrf_token %}<div class="actions"><button class="button" name="email" value="1">Send by email</button></div></form>
+  <h2>Send it yourself</h2>
+  {% endif %}
   <p>Send this link to {{ invitation.name }} yourself, in a private message. Whoever opens it first can join in their name, so do not post it in a group.</p>
   <div class="field">
     <label for="link">Link</label>
     <input id="link" value="{{ link }}" readonly>
   </div>
-  <div class="actions"><button class="button" type="button" data-copy="link" hidden>Copy link</button></div>
+  <div class="actions"><button class="button{% if mail_on %} quiet{% endif %}" type="button" data-copy="link" hidden>Copy link</button></div>
   <p class="hint below">It works once, until {{ invitation.ends_at|date:"j F Y, H:i" }}.</p>
   {% endif %}
   <dl>

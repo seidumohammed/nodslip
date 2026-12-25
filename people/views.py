@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from spending.context import my_board
 
-from . import services
+from . import passwords, services
 from .forms import (
     AppointForm,
     DeputyForm,
@@ -75,6 +75,7 @@ def create_company(request, form):
     except EmailTakenError:
         return already_here(request, form)
     login(request, founder)
+    passwords.ask_to_confirm(founder)
     messages.success(request, f"{founder.company} was created.")
     return redirect("requests")
 

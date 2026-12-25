@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -136,7 +137,7 @@ def budget(request, key, quarter):
             "quarter": quarter,
             "form": form if can_set else None,
             "using": SpendRequest.objects.filter(
-                holding(),
+                holding() | Q(status=SpendRequest.Status.BOUGHT),
                 department=department,
                 needed_on__gte=quarter.starts_on,
                 needed_on__lt=quarter.next.starts_on,

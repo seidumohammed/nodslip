@@ -21,13 +21,27 @@ Never paste a database address or password into a chat, an issue or a file in th
 - Create one. The first page then lists the steps that are left.
 - Invite a second person and open the link in a private window.
 - Send a request as one person and approve it as the other.
+- Record a purchase with a photo, and check it as finance.
 - Open `/privacy` and check that it is still true.
 - To remove a test company with one person, choose your name at the top and close it. With two people it takes 14 days.
 
 ## Still to decide
 
-- **Email:** without it, addresses are not confirmed, and an only administrator who forgets their password cannot get back in.
-- **A contact address** for the privacy page.
+- **A contact address** for the privacy page. Set `CONTACT_EMAIL` in Render. Everyone can read it there.
+
+## Turn on email
+
+Without this the site works, but addresses are not confirmed, and an only administrator who forgets their password cannot get back in.
+
+1. Create an account with [Brevo](https://www.brevo.com). Under Senders, add and confirm the address that emails should come from. An address on a domain of your own arrives more reliably than one from Gmail or Yahoo.
+2. In Brevo, make an API key.
+3. In Render, open the service, then Environment. Add `BREVO_API_KEY` with the key, and `EMAIL_FROM` with the sender, such as `Nodslip <hello@example.com>`. Save, and let it deploy.
+4. If you use the same Brevo account for other projects, they share its daily limit.
+5. On the site, open your account page and choose "Send the link to confirm it".
+
+An email that fails is tried again five times over about 17 hours. The log names the reason, and never the address.
+
+Reminders are sent when someone uses the site. So that a quiet morning does not delay them, `.github/workflows/wake.yml` visits it on weekdays. GitHub stops such jobs after 60 days without a change to the repository.
 
 ## New versions
 

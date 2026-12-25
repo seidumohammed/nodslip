@@ -13,7 +13,7 @@
       <li>Set the limits. A small request needs one person, and a large one needs more.</li>
       <li>Give each department a budget. When too little is left, the finance director must agree too.</li>
     </ul>
-    <p class="hint">Amounts are in Ghana cedis. Nodslip is new and does not send email yet, so you pass on the invitation links yourself.</p>
+    <p class="hint">Amounts are in Ghana cedis. Nodslip is new.{% if not mail_on %} It does not send email yet, so you pass on the invitation links yourself.{% endif %}</p>
   </section>
   <section class="slip" aria-label="Example of a request">
     <p class="slip-top"><span>Example</span> {% include "spending/status.html" with status="waiting" label="Waiting" %}</p>

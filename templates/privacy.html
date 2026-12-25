@@ -10,6 +10,7 @@
   <ul class="plain">
     <li>About you: your name, email address, job title, department and manager. Your password is stored only in a scrambled form that cannot be read back.</li>
     <li>About work: requests, amounts, suppliers, reasons, questions, answers and budgets.</li>
+    <li>Receipts: the files staff add to a purchase. Photos are made smaller in the browser, which also removes the place where they were taken. Without JavaScript they are kept as they are.</li>
     <li>A history of who did what, and when. Nobody in a company can change or delete it.</li>
   </ul>
   <h2>Who sees it</h2>
@@ -17,11 +18,13 @@
     <li>People in your own company, each only as far as their work needs. Other companies see nothing.</li>
     <li>The person who runs Nodslip can reach the database, to keep it working.</li>
     <li>The site runs on Render and the database on Neon, both in Frankfurt. Their logs can include your internet address and the pages you opened.</li>
+    {% if mail_on %}<li>Emails are sent through Brevo. It receives your email address and the text of the email, such as the title and amount of a request.</li>{% endif %}
     <li>There are no advertisements and no visitor tracking. Your information is not sold.</li>
   </ul>
   <h2>How long it stays</h2>
   <ul class="plain">
     <li>As long as your company uses Nodslip. When someone leaves, their name stays in the history, because the record would mean nothing without it.</li>
+    <li>A receipt can be removed until finance has checked the purchase. Its name stays in the history.</li>
     <li>An administrator can close the company. Everything in it is then deleted: at once if there is only one person, and otherwise after 14 days. The database host may hold backups a little longer.</li>
   </ul>
   <h2>Cookies</h2>
@@ -29,10 +32,10 @@
   <h2>Please keep in mind</h2>
   <ul class="plain">
     <li>Do not enter bank details, health information or anything else that is sensitive. Nodslip does not need it.</li>
-    <li>Email addresses are not confirmed yet, because Nodslip does not send email.</li>
+    {% if mail_on %}<li>Nodslip emails you about your work only after you confirm your address. You can turn these emails off on your account page.</li>{% else %}<li>Email addresses are not confirmed yet, because this site cannot send email.</li>{% endif %}
     <li>There is no guarantee that the site is always available. Keep your own copy of anything you cannot lose.</li>
   </ul>
   <h2>Questions</h2>
-  <p>To see or correct what is kept about you, ask an administrator of your company. For anything else, <a href="https://github.com/seidumohammed/nodslip/issues">write on the project's page on GitHub</a>. That page is public, so leave out personal details.</p>
+  <p>To see or correct what is kept about you, ask an administrator of your company. For anything else, {% if contact_email %}write to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% else %}<a href="https://github.com/seidumohammed/nodslip/issues">write on the project's page on GitHub</a>. That page is public, so leave out personal details.{% endif %}</p>
 </section>
 {% endblock %}

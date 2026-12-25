@@ -1,4 +1,4 @@
-"""Every change to a request happens here.
+"""Every change to a request happens here, or in purchases.py.
 
 Each function checks the person, locks the request, saves the change
 and writes the history, in one transaction. Locks are always taken in
@@ -9,6 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from history.services import record
+from mail import news
 from people.directory import Directory
 from people.models import Role
 from people.services import hold_company, lock_company, start_as_admin
@@ -52,7 +53,7 @@ class RequestError(Exception):
     """A change that is not allowed. The message is shown to people."""
 
 
-def _lock(request):
+def lock_request(request):
     return SpendRequest.objects.select_for_update(no_key=True).get(
         pk=request.pk
     )
@@ -111,7 +112,7 @@ def save_draft(person, key, contents, at=None):
 
 @transaction.atomic
 def delete_draft(person, request):
-    request = _lock(request)
+    request = lock_request(request)
     if request.requester_id != person.pk or request.status != Status.DRAFT:
         raise RequestError("Only your own drafts can be deleted.")
     request.delete()
@@ -119,7 +120,7 @@ def delete_draft(person, request):
 
 @transaction.atomic
 def send(person, request, at=None):
-    request = _lock(request)
+    request = lock_request(request)
     if request.requester_id != person.pk:
         raise RequestError("Only the person asking can send this.")
     if request.status == Status.WAITING:
@@ -145,7 +146,7 @@ def change(person, request, contents, revision, at=None):
     It becomes a new revision under the current rules. Everyone is
     asked again, because they agreed to something else.
     """
-    request = _lock(request)
+    request = lock_request(request)
     if request.requester_id != person.pk:
         raise RequestError("Only the person asking can change this.")
     if request.status != Status.WAITING:
@@ -177,7 +178,7 @@ def move(actor, request, version, why, at=None):
     at, stay as they were. Everyone is asked again, because the earlier
     answers belong to another route.
     """
-    request = _lock(request)
+    request = lock_request(request)
     now = at or timezone.now()
     why = why.strip()
     admin = start_as_admin(actor)
@@ -196,6 +197,7 @@ def move(actor, request, version, why, at=None):
     _save_with_route(
         request, admin, "moved", now, purchase_of(request), why=why
     )
+    news.tell_moved(request, why, now)
     return request
 
 
@@ -261,6 +263,7 @@ def _save_with_route(request, actor, action, now, purchase, **more):
         | more,
         now,
     )
+    news.tell_next(request, now)
 
 
 def check_route(route):
@@ -308,14 +311,15 @@ def facts(request):
 
 @transaction.atomic
 def withdraw(person, request, at=None):
-    request = _lock(request)
+    request = lock_request(request)
     if request.requester_id != person.pk:
         raise RequestError("Only the person asking can withdraw this.")
     if request.status == Status.WITHDRAWN:
         return request
-    if request.status != Status.WAITING:
+    if request.status not in (Status.WAITING, Status.APPROVED):
         raise RequestError("This request is no longer waiting.")
     request.status = Status.WITHDRAWN
+    request.approved_at = None  # Gives the money back at once.
     request.save()
     record(request, person, "withdrawn", at=at)
     return request
@@ -327,7 +331,7 @@ def decide(person, request, outcome, reason="", step=1, revision=1, at=None):
 
     Someone who holds several steps answers for all of them at once.
     """
-    request = _lock(request)
+    request = lock_request(request)
     reason = reason.strip()
     if request.requester_id == person.pk:
         raise RequestError("You cannot decide your own request.")
@@ -385,6 +389,10 @@ def decide(person, request, outcome, reason="", step=1, revision=1, at=None):
         },
         now,
     )
+    if finished:
+        news.tell_decided(request, outcome, reason, now)
+    else:
+        news.tell_next(request, now)
     return request
 
 
@@ -419,7 +427,7 @@ def _turn(person, request, revision, step, outcome, now):
 @transaction.atomic
 def ask(person, request, text, revision=1, at=None):
     """Ask the requester something before deciding."""
-    request = _lock(request)
+    request = lock_request(request)
     text = text.strip()
     if request.requester_id == person.pk:
         raise RequestError("You cannot decide your own request.")
@@ -450,13 +458,14 @@ def ask(person, request, text, revision=1, at=None):
     )
     details = {"question": question.pk, "text": text, "revision": revision}
     record(request, person, "asked", details, now)
+    news.tell_question(request, question, now)
     return question
 
 
 @transaction.atomic
 def reply(person, request, question, text, at=None):
     """Answer a question. `question` is its number."""
-    request = _lock(request)
+    request = lock_request(request)
     text = text.strip()
     if request.requester_id != person.pk:
         raise RequestError("Only the person asking can reply.")
@@ -475,6 +484,7 @@ def reply(person, request, question, text, at=None):
     Answer.objects.create(question=asked, text=text, created_at=now)
     details = {"question": asked.pk, "text": text}
     record(request, person, "replied", details, now)
+    news.tell_reply(request, asked, now)
     return request
 
 

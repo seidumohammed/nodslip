@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load nodslip %}
+{% block title %}Reports{% endblock %}
+{% block main %}
+<div class="heading">
+  <h1>Spending in {{ period }}</h1>
+  {% if has_file %}<a class="button" href="{% url 'download' %}?period={{ period.key }}">Download CSV</a>{% endif %}
+</div>
+<nav class="tabs" aria-label="Period">
+  <a href="?period={{ whole_year.previous.key }}">{{ whole_year.previous }}</a>
+  <a href="?period={{ whole_year.key }}"{% if period.key == whole_year.key %} aria-current="page"{% endif %}>All of {{ whole_year }}</a>
+  {% for quarter in quarters %}<a href="?period={{ quarter.key }}"{% if period.key == quarter.key %} aria-current="page"{% endif %}><abbr title="{{ quarter }}">Q{{ quarter.number }}</abbr></a>{% endfor %}
+  <a href="?period={{ whole_year.next.key }}">{{ whole_year.next }}</a>
+</nav>
+<dl class="figures">
+  <div><dt>Budget</dt><dd>{{ report.total.budget|short }}</dd></div>
+  <div><dt>Spent</dt><dd>{{ report.total.spent|short }}</dd></div>
+  <div><dt>Promised</dt><dd>{{ report.total.promised|short }}</dd></div>
+  <div><dt>{% if report.total.left < 0 %}Over{% else %}Left{% endif %}</dt><dd>{{ report.total.left|short }}</dd></div>
+</dl>
+{% if report.total.requests %}
+<div class="report">
+  {% if several %}{% include "spending/report_money.html" with title="By department" first="Department" lines=report.departments %}{% endif %}
+  {% if not period.number %}{% include "spending/report_money.html" with title="By quarter" first="Quarter" lines=report.quarters %}{% endif %}
+  {% if in_detail and report.categories %}
+  <section class="card-box"><h2>By type</h2>{% include "spending/report_bars.html" with lines=report.categories %}</section>
+  <section class="card-box"><h2>Largest suppliers</h2>{% include "spending/report_bars.html" with lines=report.suppliers %}
+    {% if report.other_suppliers %}<p class="hint below">All others together: {{ report.other_suppliers|short }}</p>{% endif %}</section>
+  {% endif %}
+  {% if in_detail and report.waits %}
+  <section class="card-box wide">
+    <h2>How long answers take</h2>
+    <table>
+      <thead><tr><th scope="col">Asked as</th><th scope="col" class="amount">Answers</th><th scope="col" class="amount">Usual time</th></tr></thead>
+      <tbody>{% for role, answers, time in report.waits %}<tr><th scope="row">{{ role }}</th><td class="amount">{{ answers }}</td><td class="amount">{{ time }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="hint below">Half of the answers came sooner. Nights and weekends are counted.</p>
+  </section>
+  {% endif %}
+</div>
+{% else %}
+<p class="empty">Nothing was needed in this period.</p>
+{% endif %}
+<p class="hint below">A request counts in the quarter it was needed, the same as in the budgets.{% if has_file %} You can also <a href="{% url 'download' %}">download every request</a>. Receipts are not in the file.{% endif %}</p>
+{% endblock %}

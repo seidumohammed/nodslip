@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Forgotten password{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block main %}
+<p class="brand big">Nodslip</p>
+<div class="slip">
+  {% if sent %}
+  <h1>Look in your email</h1>
+  <p>If {{ form.cleaned_data.email }} has an account, a link is on its way. It works once, for one day.</p>
+  <p class="hint below">Nothing after a few minutes? Look in the spam folder, or ask an administrator of your company for a link.</p>
+  <p><a href="{% url 'sign-in' %}">Back to sign in</a></p>
+  {% else %}
+  <h1>Forgotten password</h1>
+  <p>You get a link to choose a new one.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% include "field.html" %}{% endfor %}
+    <div class="actions"><button class="button">Send the link</button> <a href="{% url 'sign-in' %}">Back</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

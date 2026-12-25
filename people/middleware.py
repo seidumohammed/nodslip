@@ -3,6 +3,8 @@ from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils import timezone
 
+from mail import outbox
+
 from . import closing
 
 
@@ -24,6 +26,7 @@ class ClosingMiddleware:
         if request.resolver_match.url_name == "health":
             return None
         closing.remove_closed_sometimes()
+        outbox.look_sometimes()
         if not request.user.is_authenticated:
             return None
         closes_at = request.user.company.closes_at

@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% load nodslip %}
+{% load nodslip static %}
 {% block title %}{{ asked.reference }}: {{ asked.title }}{% endblock %}
+{% block scripts %}{% if records %}<script src="{% static 'shrink.js' %}" defer></script>{% endif %}{% endblock %}
 {% block main %}
-<div class="split{% if not actor and not turn %} single{% endif %}">
+<div class="split{% if not actor and not checks and not record_now %} single{% endif %}">
 <article class="slip">
   <p class="slip-top"><span>{{ asked.reference }}</span> {% include "spending/status.html" with status=asked.shown_status label=asked.shown_label %}</p>
   <h1>{{ asked.title }}</h1>
@@ -12,9 +13,10 @@
     <div><dt>Type</dt><dd>{{ asked.get_category_display }}</dd></div>
     <div><dt>Needed by</dt><dd>{{ asked.needed_on|date:"j F Y" }}</dd></div>
     <div><dt>Asked by</dt><dd>{{ asked.requester.name }}, {{ asked.department }}</dd></div>
-    {% if asked.approved_at %}<div><dt>{% if asked.expired %}Ran out{% else %}Valid until{% endif %}</dt><dd>{{ asked.runs_out_at|date:"j F Y" }}</dd></div>{% endif %}
+    {% if asked.approved_at and not bought %}<div><dt>{% if asked.expired %}Ran out{% else %}Valid until{% endif %}</dt><dd>{{ asked.runs_out_at|date:"j F Y" }}</dd></div>{% endif %}
     <div><dt>Rules</dt><dd>Version {{ asked.rule_set.version }}</dd></div>
   </dl>
+  {% if bought %}{% include "spending/purchase.html" %}{% endif %}
   {% if moved %}<p class="hint">{{ moved.actor.name }} moved this to version {{ moved.details.rules }} of the rules on {{ moved.created_at|date:"j F" }}. Answers given before that do not count. Reason: {{ moved.details.why }}</p>
   {% elif asked.revision > 1 %}<p class="hint">Changed after it was sent. Answers given before the change do not count.</p>{% endif %}
   <h2>Why it is needed</h2>
@@ -62,6 +64,11 @@
     <a class="button quiet" href="{% url 'edit' asked.pk %}">Change request</a>
     <button class="button quiet">Withdraw request</button>
   </form>
+  {% elif mine and asked.shown_status == "approved" %}
+  <form class="actions" method="post" action="{% url 'withdraw' asked.pk %}">
+    {% csrf_token %}
+    <button class="link">We no longer need this</button>
+  </form>
   {% endif %}
 </article>
 {% if actor %}
@@ -87,6 +94,8 @@
     {% if not open_question %}<button class="button quiet" formaction="{% url 'ask' asked.pk %}">Ask a question</button>{% endif %}
   </div>
 </form>
+{% elif record_now %}{% include "spending/record.html" %}
+{% elif checks %}{% include "spending/check.html" %}
 {% endif %}
 </div>
 {% if error and not actor and not open_question %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
@@ -103,6 +112,12 @@
       {% elif entry.action == "moved" %}moved this to version {{ entry.details.rules }} of the rules and asked {{ entry.asked.name }} first. Reason: {{ entry.details.why }}
       {% elif entry.action == "asked" %}asked a question.
       {% elif entry.action == "replied" %}replied.
+      {% elif entry.action == "bought" %}bought this for {{ entry.details.spent_pesewas|cedis }}.{% if entry.details.note %} Note: {{ entry.details.note }}{% endif %}
+      {% elif entry.action == "purchase corrected" %}changed the purchase to {{ entry.details.spent_pesewas|cedis }}.{% if entry.details.note %} Note: {{ entry.details.note }}{% endif %}
+      {% elif entry.action == "receipt added" %}added the receipt {{ entry.details.name }}.
+      {% elif entry.action == "receipt removed" %}removed the receipt {{ entry.receipt_name }}.
+      {% elif entry.action == "purchase checked" %}checked the purchase.
+      {% elif entry.action == "purchase sent back" %}sent the purchase back. Reason: {{ entry.details.why }}
       {% else %}{{ entry.action }} this{% if entry.for_person %} for {{ entry.for_person.name }}{% endif %}.{% if entry.details.over_by %} It goes {{ entry.details.over_by|cedis }} over budget.{% endif %}{% if entry.details.added.0 == "over_budget" %} The budget has too little left, so the finance director must agree too.{% elif entry.details.added %} A second person must now agree.{% endif %}{% endif %}</p>
       <code title="Fingerprint of this entry">{{ entry.fingerprint|slice:":8" }}</code>
     </li>

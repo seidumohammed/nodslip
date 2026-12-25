@@ -349,9 +349,9 @@ def test_two_people_with_the_same_link_at_the_same_moment(saved):
     ready = Barrier(2)
     real = invitations.join
 
-    def together(*args):
+    def together(*args, **more):
         ready.wait(20)
-        return real(*args)
+        return real(*args, **more)
 
     def press(password):
         client = Client()

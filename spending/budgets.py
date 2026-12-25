@@ -1,4 +1,4 @@
-"""Quarterly budgets: what is promised and what is left.
+"""Quarterly budgets: what is spent, promised and left.
 
 Nothing here keeps a running balance. What is left is worked out from
 the approved requests each time, so there is no second number that
@@ -82,6 +82,7 @@ class Room:
     department: Department
     quarter: Quarter
     budget: Budget | None = None
+    spent: int = 0
     promised: int = 0
     waiting: int = 0
 
@@ -90,9 +91,13 @@ class Room:
         return self.budget.amount_pesewas if self.budget else 0
 
     @property
+    def used(self):
+        return self.spent + self.promised
+
+    @property
     def left(self):
         """Below zero when something was approved over budget."""
-        return self.amount - self.promised
+        return self.amount - self.used
 
     @property
     def over(self):
@@ -100,10 +105,14 @@ class Room:
 
     @property
     def share(self):
-        """How much is promised, from 0 to 100, for a bar."""
+        """How much is used, from 0 to 100, for a bar."""
         if not self.amount:
-            return 100 if self.promised else 0
-        return min(100, self.promised * 100 // self.amount)
+            return 100 if self.used else 0
+        return min(100, self.used * 100 // self.amount)
+
+    @property
+    def spent_share(self):
+        return self.spent * self.share // self.used if self.used else 0
 
     def over_by(self, pesewas):
         """How far over the budget this amount would go."""
@@ -145,12 +154,14 @@ def rooms(departments, quarter, now=None):
         .values("department")
         .order_by("department")
         .annotate(
+            spent=Sum("spent_pesewas"),
             promised=Sum("amount_pesewas", filter=holding(now)),
             waiting=Sum("amount_pesewas", filter=Q(status=Status.WAITING)),
         )
     )
     for total in totals:
         room = found[total["department"]]
+        room.spent = total["spent"] or 0
         room.promised = total["promised"] or 0
         room.waiting = total["waiting"] or 0
     return list(found.values())
@@ -198,19 +209,24 @@ def has_finance_director(company_id):
     ).exists()
 
 
-def departments_shown_to(person):
-    """Finance and the chief executive see all, others their own."""
-    everything = Department.objects.filter(company_id=person.company_id)
-    sees_all = RoleHolder.objects.filter(
+def sees_all_money(person):
+    """Finance and the chief executive."""
+    return RoleHolder.objects.filter(
         company_id=person.company_id,
         person_id=person.pk,
+        person__is_active=True,
         role__in=[
             Role.FINANCE_DIRECTOR,
             Role.FINANCE_LEAD,
             Role.CHIEF_EXECUTIVE,
         ],
     ).exists()
-    if not sees_all:
+
+
+def departments_shown_to(person):
+    """Finance and the chief executive see all, others their own."""
+    everything = Department.objects.filter(company_id=person.company_id)
+    if not sees_all_money(person):
         everything = everything.filter(
             Q(pk=person.department_id) | Q(head_id=person.pk)
         )
@@ -241,10 +257,10 @@ def set_budget(actor, department, quarter, pesewas, reason="", at=None):
         return budget  # The button was pressed twice.
     if budget and not reason:
         raise BudgetError("Give a reason for changing the budget.")
-    if budget and pesewas < min(room.promised, budget.amount_pesewas):
+    if budget and pesewas < min(room.used, budget.amount_pesewas):
         raise BudgetError(
-            f"{short(room.promised)} is already promised, so the budget"
-            " cannot be lower than that."
+            f"{short(room.used)} is already spent or promised, so the"
+            " budget cannot be lower than that."
         )
     if budget:
         budget.amount_pesewas = pesewas

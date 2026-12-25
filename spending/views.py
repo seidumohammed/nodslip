@@ -4,9 +4,10 @@ from datetime import date
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_POST
 
@@ -20,10 +21,25 @@ from rules.setup import progress
 from . import services
 from .budgets import holding, room_for
 from .categories import Category
-from .context import my_board, my_questions
-from .forms import DecisionForm, QuestionForm, ReplyForm, RequestForm
-from .models import SpendRequest, Supplier
+from .context import my_board, my_questions, my_sent_back
+from .forms import (
+    DecisionForm,
+    PurchaseForm,
+    QuestionForm,
+    ReceiptForm,
+    ReplyForm,
+    RequestForm,
+)
+from .models import Receipt, SpendRequest, Supplier
 from .money import cedis, plain, to_pesewas
+from .purchases import (
+    MOST_FILES,
+    checks_purchases,
+    last_note,
+    may_check,
+    may_record,
+    version_of,
+)
 from .routes import (
     LATE_DAYS,
     SPLIT_DAYS,
@@ -55,12 +71,18 @@ def find(person, key):
             "decisions__on_behalf_of",
             "questions__answer",
             "questions__asked_by",
+            Prefetch(
+                "receipts",
+                Receipt.objects.filter(file__isnull=False),
+            ),
         ),
         pk=key,
         company_id=person.company_id,
     )
     found.route = route_of(found, Directory(person.company_id))
-    if not can_see(person, found, found.route):
+    if not can_see(person, found, found.route) and not (
+        found.status == Status.BOUGHT and checks_purchases(person)
+    ):
         raise Http404
     return found
 
@@ -99,6 +121,7 @@ def my_requests(request):
             "requests": shown.select_related("supplier")[:PER_PAGE],
             "tabs": tabs,
             "to_answer": my_questions(request),
+            "sent_back": my_sent_back(request),
             "moved": [
                 entry
                 for entry in moved(request.user.company_id)
@@ -379,7 +402,7 @@ def detail(request, key):
     return show_request(request, found)
 
 
-def show_request(request, found, typed="", error="", status=200):
+def show_request(request, found, typed="", error="", status=200, **forms):
     waiting = found.status == Status.WAITING
     current = next_step(found.route) if waiting else None
     actor = actor_for(request.user, current)
@@ -427,9 +450,45 @@ def show_request(request, found, typed="", error="", status=200):
             "late_days": LATE_DAYS,
             "typed": typed,
             "error": error,
-        },
+        }
+        | purchase_parts(request.user, found, history, forms),
         status=status,
     )
+
+
+def purchase_parts(person, found, history, forms):
+    """The parts of the page about what was bought."""
+    bought = found.status == Status.BOUGHT
+    if not bought and found.status != Status.APPROVED:
+        return {}
+    records = may_record(person, found) and (
+        found.review != SpendRequest.Review.CHECKED
+    )
+    initial = {
+        "spent_pesewas": found.spent_pesewas,
+        "bought_on": found.bought_on or timezone.localdate(),
+        "note": last_note(found) if bought else "",
+    }
+    return {
+        "bought": bought,
+        "records": records,
+        "record_now": records and not bought,
+        "purchase_form": forms.get("purchase_form")
+        or PurchaseForm(initial=initial, correcting=bought),
+        "receipt_form": forms.get("receipt_form") or ReceiptForm(),
+        "correcting": "purchase_form" in forms,
+        "room_for_files": len(found.receipts.all()) < MOST_FILES,
+        "checks": bought and may_check(person, found),
+        "check_error": forms.get("check_error", ""),
+        "why": forms.get("why", ""),
+        "version": bought and version_of(found),
+        "left_over": bought and found.amount_pesewas - found.spent_pesewas,
+        "note": initial["note"],
+        "sent_back_entry": next(
+            (e for e in reversed(history) if e.action == "purchase sent back"),
+            None,
+        ),
+    }
 
 
 def told(request):
@@ -445,7 +504,11 @@ def told(request):
         {entry.details.get("supplier") for entry in history} - {None}
     )
     before = {}
+    files = {}
     for entry in history:
+        if entry.action == "receipt added":
+            files[entry.details["receipt"]] = entry.details["name"]
+        entry.receipt_name = files.get(entry.details.get("receipt"))
         entry.asked = people.get(entry.details.get("asked"))
         entry.for_person = people.get(entry.details.get("for"))
         if entry.action == "changed":

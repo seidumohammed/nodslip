@@ -6,11 +6,27 @@
 <section class="slip">
   <dl>
     <div><dt>Name</dt><dd>{{ user.name }}</dd></div>
-    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+    <div><dt>Email</dt><dd>{{ user.email }}{% if mail_on and user.email_confirmed_at %}, confirmed{% endif %}</dd></div>
     <div><dt>Job</dt><dd>{{ user.job_title }}, {{ user.department.name }}</dd></div>
     <div><dt>Company</dt><dd>{{ user.company }}{% if user.is_admin %}. <a href="{% url 'close' %}">Close the company</a>{% endif %}</dd></div>
   </dl>
   {% if not user.is_admin %}<p class="below">If something here is wrong, ask an administrator to change it.</p>{% endif %}
+  {% if mail_on %}
+  <h2>Emails</h2>
+  {% if user.email_confirmed_at %}
+  <form method="post" action="{% url 'emails' %}">
+    {% csrf_token %}
+    <div class="field tick"><label for="wants_email">Email me when a request needs me, or when mine is answered</label><input type="checkbox" id="wants_email" name="wants_email"{% if user.wants_email %} checked{% endif %}></div>
+    <div class="actions"><button class="button quiet">Save</button></div>
+  </form>
+  {% else %}
+  <p>Your address is not confirmed yet, so you get no emails about your work.</p>
+  <form method="post" action="{% url 'send-confirm' %}">
+    {% csrf_token %}
+    <div class="actions"><button class="button quiet">Send the link to confirm it</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
   <h2>Change your password</h2>
   <form method="post" novalidate>
     {% csrf_token %}

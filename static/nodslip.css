@@ -213,6 +213,33 @@ th.amount { text-align: right; }
 td.amount, th.amount { padding-right: 0; }
 .status.expired::before { content: "\2013"; }
 
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; border: 0; margin: 0 0 1.25rem; }
+.figures div { display: block; background: #fff; border: 0; border-radius: 6px; padding: 1rem 1.25rem; }
+.figures dd { font: 700 1.375rem/1.3 var(--head); }
+.report { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.report section { min-width: 0; }
+.report .wide { grid-column: 1 / -1; }
+.report table { margin: .5rem 0 0; }
+.report tbody th { color: inherit; }
+.report th:not(:first-child), .report td { text-align: right; white-space: nowrap; padding-left: 1rem; }
+.scroll { overflow-x: auto; }
+blockquote footer { margin: 0; padding: 0; text-align: left; }
+.bars { list-style: none; margin: .75rem 0 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; margin-bottom: .75rem; }
+.bars .bar { grid-column: 1 / -1; margin-top: .25rem; }
+.bars span { min-width: 0; overflow-wrap: anywhere; }
+abbr { text-decoration: none; }
+.bar .spent { fill: var(--ink); }
+.status.bought { background: var(--green-soft); color: var(--green); }
+.status.bought::before { content: "\2713"; }
+.files { list-style: none; margin: 0; padding: 0; }
+.files li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.files .link { padding: 0; }
+input[type=file]::file-selector-button { font: inherit; font-size: .9375rem; color: var(--plum); font-weight: 700; background: #fff; border: 1px solid var(--edge); border-radius: 4px; padding: .1rem .6rem; margin-right: .7rem; cursor: pointer; }
+details { margin-top: 1.25rem; }
+summary { color: var(--plum); cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
+details > form { margin-top: 1rem; }
+
 .history { max-width: 46rem; margin-top: 1.5rem; }
 .history ol { list-style: none; margin: 0 0 .75rem; padding: 0; }
 .history li { display: grid; grid-template-columns: 10.5rem 1fr auto; gap: .25rem 1rem; padding: .6rem 0; border-top: 1px solid var(--line); }
@@ -245,6 +272,12 @@ td.amount, th.amount { padding-right: 0; }
   .decide h2, .decide .hint { position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden; }
   .decide textarea { min-height: 2.75rem; height: 2.75rem; }
   .decide .actions { margin-top: .75rem; }
+  .figures { grid-template-columns: 1fr 1fr; }
+  .figures dd { font-size: 1.125rem; }
+  .report { grid-template-columns: minmax(0, 1fr); }
+  .card-box { padding: 1.1rem 1.25rem; }
+  .decide.long { position: static; box-shadow: none; padding: 1.25rem; }
+  .decide.long h2, .decide.long .hint { position: static; clip-path: none; height: auto; }
   .history li { grid-template-columns: 1fr auto; }
   .history li p { grid-column: 1 / -1; grid-row: 2; }
 }

@@ -8,10 +8,10 @@
 <section class="slip">
   {% include "spending/room.html" %}
   {% if using %}
-  <h2>What the money is promised to</h2>
+  <h2>What uses this money</h2>
   <table>
-    <thead><tr><th scope="col">Request</th><th scope="col">Asked by</th><th scope="col">Held until</th><th scope="col" class="amount">Amount</th></tr></thead>
-    <tbody>{% for item in using %}<tr><td>{{ item.reference }}</td><td>{{ item.requester.name }}</td><td>{{ item.runs_out_at|date:"j M" }}</td><td class="amount">{{ item.amount_pesewas|cedis }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th scope="col">Request</th><th scope="col">Asked by</th><th scope="col">State</th><th scope="col" class="amount">Amount</th></tr></thead>
+    <tbody>{% for item in using %}<tr><td>{{ item.reference }}</td><td>{{ item.requester.name }}</td><td>{% if item.status == "bought" %}Bought {{ item.bought_on|date:"j M" }}{% else %}Held until {{ item.runs_out_at|date:"j M" }}{% endif %}</td><td class="amount">{% if item.status == "bought" %}{{ item.spent_pesewas|cedis }}{% else %}{{ item.amount_pesewas|cedis }}{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   {% endif %}
   {% if form %}
