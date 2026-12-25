@@ -119,6 +119,9 @@ def test_the_story_works_on_any_day(day):
         efua = Person.objects.get(company=company, name="Efua Sarpong")
         requests = {r.title: r for r in board(maame).mine}
         assert set(requests) == {LIGHTS, *STORY}
+    # A copy can wait six hours and then be used for two.
+    later = moment + services.READY_LASTS + services.LASTS
+    with patch("django.utils.timezone.now", return_value=later):
         for title in [LIGHTS, *STORY]:
             approve(maame, requests[title])
         requests[LIGHTS].refresh_from_db()

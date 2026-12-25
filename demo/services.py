@@ -23,6 +23,7 @@ from .sample import COMPANY, fill
 
 LASTS = timedelta(hours=2)
 SHARED_LASTS = timedelta(hours=24)
+READY_LASTS = timedelta(hours=6)  # Older copies would show old dates.
 CLEAN_UP_EVERY = 10 * 60  # Seconds.
 FIRST_PERSON = "Ama Owusu"
 COPIES_PER_HOUR = 5  # For one address, where the host reports it.
@@ -39,7 +40,7 @@ class NoRoomError(Exception):
     """No private copy can be started now."""
 
 
-def reserve(view_only, lasts):
+def reserve(view_only, lasts, waiting=False):
     """Take a place. Finished before the slow part begins.
 
     The lock is held while counting, so two visitors cannot both take
@@ -57,10 +58,11 @@ def reserve(view_only, lasts):
             started_at=now,
             ends_at=now + lasts,
             view_only=view_only,
+            waiting=waiting,
         )
 
 
-def start(view_only=False):
+def start(view_only=False, waiting=False):
     """A new copy, filled with people and requests.
 
     If filling it fails, the empty copy is cleaned up a little later.
@@ -68,7 +70,12 @@ def start(view_only=False):
     if not builders.acquire(timeout=WAIT_TO_BUILD):
         raise NoRoomError
     try:
-        demo = reserve(view_only, SHARED_LASTS if view_only else LASTS)
+        lasts = LASTS
+        if view_only:
+            lasts = SHARED_LASTS
+        elif waiting:
+            lasts = READY_LASTS
+        demo = reserve(view_only, lasts, waiting)
         fill(demo.company, tag=f".{demo.pk}")
         return demo
     finally:
@@ -97,16 +104,6 @@ def too_many_from(address):
     key = f"copies:{address}"
     cache.add(key, 0, 60 * 60)
     return cache.incr(key) > COPIES_PER_HOUR
-
-
-def start_for(address):
-    """A private copy if there is room, and the shared one if not."""
-    if too_many_from(address):
-        return shared()
-    try:
-        return start()
-    except NoRoomError:
-        return shared()
 
 
 def changes_left(demo):

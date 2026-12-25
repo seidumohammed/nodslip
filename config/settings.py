@@ -25,6 +25,8 @@ if host := env("RENDER_EXTERNAL_HOSTNAME", default=""):
 # The public demo: a private copy for each visitor and no passwords.
 DEMO = env.bool("DEMO", default=False)
 DEMO_COPIES = env.int("DEMO_COPIES", default=30)
+# How many of those are made in advance, for the next visitors.
+DEMO_READY = env.int("DEMO_READY", default=2)
 # The header in which the host puts a visitor's address. Leave it empty
 # unless the host always sets it, because visitors can invent headers.
 VISITOR_ADDRESS_HEADER = env("VISITOR_ADDRESS_HEADER", default="")

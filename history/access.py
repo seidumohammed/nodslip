@@ -17,6 +17,10 @@ ADD_ONLY = [
     "demo_demo",
 ]
 
+# The website may ask for these two things, without any choice in them:
+# delete the demos that have ended, and give out one that is waiting.
+DEMO_FUNCTIONS = ["remove_ended_demos()", "take_ready_demo()"]
+
 
 def website_user():
     return connections["default"].settings_dict["USER"]
@@ -37,14 +41,12 @@ def grant_website_access(sender, using, **kwargs):
             "GRANT USAGE, SELECT ON ALL SEQUENCES"
             f" IN SCHEMA public TO {quote(user)}"
         )
-        # One company can be removed by the owner. The website may only
-        # ask for the demos that have ended.
-        cursor.execute("SELECT to_regprocedure('remove_ended_demos()')")
-        if cursor.fetchone()[0]:
-            cursor.execute(
-                "GRANT EXECUTE ON FUNCTION remove_ended_demos()"
-                f" TO {quote(user)}"
-            )
+        for function in DEMO_FUNCTIONS:
+            cursor.execute("SELECT to_regprocedure(%s)", [function])
+            if cursor.fetchone()[0]:
+                cursor.execute(
+                    f"GRANT EXECUTE ON FUNCTION {function} TO {quote(user)}"
+                )
         existing = connection.introspection.table_names(cursor)
         for table in ADD_ONLY:
             if table in existing:

@@ -53,6 +53,7 @@ There is no page for editing rules yet. That is stage 6. Recording what was real
 | Only the finance director sets budgets | Otherwise raising a budget would be a way round their answer |
 | Each demo visitor gets a company of their own | Approving is the interesting part, and nobody sees what another visitor typed |
 | The website asks the database to delete ended demos, and cannot delete anything else | The database decides what has ended. The function takes no arguments, so it cannot be pointed at a real company |
+| Two copies are made in advance, and the database gives each one out once | Building one takes several seconds, which is too long for someone who has just arrived. The website can take a waiting copy but cannot give a running one more time |
 | Only an empty company can be marked as a demo | A real company can never be marked and then cleaned away |
 | The live website never receives the owner's database address | The start script uses it to update the tables, then starts the website without it |
 | A live site refuses to start if the website could change the history | A wrong setting is found before the first visitor, not after |

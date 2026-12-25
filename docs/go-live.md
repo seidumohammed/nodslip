@@ -27,6 +27,7 @@ Never paste a database address or password into a chat, an issue or a file in th
 | Setting | Meaning |
 |---|---|
 | `DEMO_COPIES` | How many private copies can be open at once. 30 if not set |
+| `DEMO_READY` | How many of those are made in advance. 2 if not set, and 0 turns it off |
 | `VISITOR_ADDRESS_HEADER` | The header with the visitor's address. With it, one address gets five private copies an hour. Without it, only the total is limited |
 
 `VISITOR_ADDRESS_HEADER` is not set, because Render does not document clearly which header a visitor cannot invent. `CF-Connecting-IP` is the likely one. Check on the live server that a value you send yourself is replaced before you switch it on.

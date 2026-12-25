@@ -44,6 +44,7 @@ def fast_and_isolated(settings):
     }
     # The same whatever .env says.
     settings.DEMO = False
+    settings.DEMO_READY = 0  # No work in the background.
     settings.LOGIN_URL = "sign-in"
     settings.SESSION_COOKIE_SECURE = settings.CSRF_COOKIE_SECURE = False
     cache.clear()  # Wrong passwords are counted in the cache.

@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET
 from people.models import Person
 from spending.routes import board
 
-from . import services
+from . import ready, services
 
 
 def demo_only(view):
@@ -55,6 +55,7 @@ def health(request):
 def welcome(request):
     if request.demo:
         return redirect("requests")
+    ready.refill()
     return render(
         request,
         "demo/welcome.html",
@@ -69,12 +70,13 @@ def begin(request):
     """Start a copy, or go back to the one already open."""
     if request.demo and "again" not in request.POST:
         return redirect("requests")
-    services.clean_up()
-    demo = services.start_for(services.visitor_address(request))
+    services.clean_up_sometimes()
+    demo = ready.start_for(services.visitor_address(request))
     services.enter(
         request,
         Person.objects.get(company=demo.pk, name=services.FIRST_PERSON),
     )
+    ready.refill()
     return redirect("requests")
 
 
