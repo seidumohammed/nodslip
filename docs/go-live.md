@@ -8,7 +8,7 @@ Never paste a database address or password into a chat, an issue or a file in th
 
 1. **GitHub:** the code is in the `nodslip` repository. Render waits for its checks to pass.
 2. **Neon:** open the `nodslip` project (Frankfurt, the same region as the site), choose Connect and copy the address. Keep the owner that Neon made with the project. Do not create another database user on Neon's pages: users made there may write to every table.
-3. **Render:** choose New, then Blueprint, and pick the repository. If it is not listed, give Render access to it on GitHub. Render reads `render.yaml` and asks for `OWNER_DATABASE_URL`. Paste the Neon address there. Check that the plan says Free, then apply.
+3. **Render:** choose New, then Blueprint, and pick the repository. If it is not listed, give Render access to it on GitHub. Do not paste its web address as a public repository: Render then never deploys a new version by itself. Render reads `render.yaml` and asks for `OWNER_DATABASE_URL`. Paste the Neon address there. Check that the plan says Free, then apply.
 4. Wait for the first start. The log should say "The website's user cannot change the history." If the database gives the website too many rights, the site refuses to start and names the table.
 
 ## What happens at each start
@@ -31,6 +31,10 @@ Never paste a database address or password into a chat, an issue or a file in th
 | `VISITOR_ADDRESS_HEADER` | The header with the visitor's address. With it, one address gets five private copies an hour. Without it, only the total is limited |
 
 `VISITOR_ADDRESS_HEADER` is not set, because Render does not document clearly which header a visitor cannot invent. `CF-Connecting-IP` is the likely one. Check on the live server that a value you send yourself is replaced before you switch it on.
+
+## New versions
+
+With GitHub connected, Render deploys each push after its checks pass. If a version does not appear, open the service in Render and choose Manual Deploy, then Deploy latest commit.
 
 ## Known limits of the free plan
 
