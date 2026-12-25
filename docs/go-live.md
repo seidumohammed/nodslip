@@ -20,7 +20,7 @@ Never paste a database address or password into a chat, an issue or a file in th
 - Open the site, start a demo, approve a request and leave.
 - Open it in a private window and start another. The first copy must not be visible.
 - Open `/sign-in`. It should say "Not found".
-- Note how long starting a copy takes. It took 3 to 4 seconds on the development computer.
+- Note how long starting a copy takes. On 25 December 2026 it took about 8 seconds online, and 3 to 4 seconds on the development computer. Other pages took under a second.
 
 ## Settings to consider later
 

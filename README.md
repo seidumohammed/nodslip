@@ -2,7 +2,9 @@
 
 Staff ask to spend company money, the right people decide, and everything is recorded in a history that cannot be quietly changed.
 
-This is stage 5 of 8. The public demo is built but not online yet. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
+**Live demo:** https://nodslip.onrender.com (no account needed; the free server may need a minute to wake up)
+
+This is stage 5 of 8. [PLAN.md](PLAN.md) has the full plan and the rules every stage follows.
 
 **Built with:** Django 6.1, PostgreSQL 16, server-rendered pages, HTMX and plain CSS. Everything also works without JavaScript.
 

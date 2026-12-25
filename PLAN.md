@@ -1,6 +1,6 @@
 # Nodslip: company spend approvals
 
-Status: stages 1 to 4 of 8 are built. Stage 5 is built but not online yet. [README.md](README.md) says how to run it.
+Status: stages 1 to 5 of 8 are built. Stage 5 is built and online at https://nodslip.onrender.com. [README.md](README.md) says how to run it.
 
 Nodslip is where staff ask to spend company money. The company's rules decide who must agree, based on the amount, the department, the type of purchase and what is left in the budget. Every step is recorded and cannot be quietly changed later.
 
